@@ -662,6 +662,29 @@
 
           <!-- Right Column: Tuning Preset & Reference Pitch String Pegs (5 cols on desktop) -->
           <div class="md:col-span-5 space-y-4">
+            <!-- Tuner Instrument Quick-Switch Bar (Electric, Acoustic, Bass, Keys/FX) -->
+            <div class="rounded-2xl bg-slate-800/85 border border-slate-700 p-3.5 space-y-2">
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-emerald-400">Tuner Instrument</span>
+              <div id="tuner-instrument-selector" class="grid grid-cols-4 gap-1.5">
+                <button type="button" data-tuner-inst="Electric Guitar" onclick="switchTunerInstrument('Electric Guitar')" class="tuner-inst-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-center transition bg-emerald-500/20 border-emerald-500 text-emerald-300 shadow-sm">
+                  <span class="text-base leading-none mb-1">🎸</span>
+                  <span class="text-[10px] font-bold leading-tight">Electric</span>
+                </button>
+                <button type="button" data-tuner-inst="Acoustic-Electric" onclick="switchTunerInstrument('Acoustic-Electric')" class="tuner-inst-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-center transition bg-slate-900/90 border-slate-700 text-slate-300 hover:border-slate-500">
+                  <span class="text-base leading-none mb-1">🪕</span>
+                  <span class="text-[10px] font-bold leading-tight">Acoustic</span>
+                </button>
+                <button type="button" data-tuner-inst="Bass Guitar" onclick="switchTunerInstrument('Bass Guitar')" class="tuner-inst-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-center transition bg-slate-900/90 border-slate-700 text-slate-300 hover:border-slate-500">
+                  <span class="text-base leading-none mb-1">🔊</span>
+                  <span class="text-[10px] font-bold leading-tight">Bass</span>
+                </button>
+                <button type="button" data-tuner-inst="Keyboard / Multi-FX" onclick="switchTunerInstrument('Keyboard / Multi-FX')" class="tuner-inst-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-center transition bg-slate-900/90 border-slate-700 text-slate-300 hover:border-slate-500">
+                  <span class="text-base leading-none mb-1">🎹</span>
+                  <span class="text-[10px] font-bold leading-tight">Keys/FX</span>
+                </button>
+              </div>
+            </div>
+
             <!-- Tuning Preset Selector -->
             <div class="rounded-2xl bg-slate-800/80 border border-slate-700 p-3.5 space-y-2">
               <div class="flex items-center justify-between">
@@ -2449,13 +2472,43 @@ Ensure every value is a number from 0.0 to 10.0 and ONLY include the exact amp k
     // =========================================================================
     const TUNER_PRESETS = {
       'Electric Guitar': {
-        'Standard (E A D G B E)': [
+        'Electric Standard (E2 A2 D3 G3 B3 E4)': [
           { note: 'E2', freq: 82.41 }, { note: 'A2', freq: 110.00 }, { note: 'D3', freq: 146.83 },
           { note: 'G3', freq: 196.00 }, { note: 'B3', freq: 246.94 }, { note: 'E4', freq: 329.63 }
         ],
-        'Drop D (D A D G B E)': [
+        'Drop D (D2 A2 D3 G3 B3 E4)': [
           { note: 'D2', freq: 73.42 }, { note: 'A2', freq: 110.00 }, { note: 'D3', freq: 146.83 },
           { note: 'G3', freq: 196.00 }, { note: 'B3', freq: 246.94 }, { note: 'E4', freq: 329.63 }
+        ],
+        'Half-Step Down (Eb Ab Db Gb Bb Eb)': [
+          { note: 'Eb2', freq: 77.78 }, { note: 'Ab2', freq: 103.83 }, { note: 'Db3', freq: 138.59 },
+          { note: 'Gb3', freq: 185.00 }, { note: 'Bb3', freq: 233.08 }, { note: 'Eb4', freq: 311.13 }
+        ],
+        'Whole-Step Down / D Standard (D G C F A D)': [
+          { note: 'D2', freq: 73.42 }, { note: 'G2', freq: 98.00 }, { note: 'C3', freq: 130.81 },
+          { note: 'F3', freq: 174.61 }, { note: 'A3', freq: 220.00 }, { note: 'D4', freq: 293.66 }
+        ],
+        'Open G (D G D G B D)': [
+          { note: 'D2', freq: 73.42 }, { note: 'G2', freq: 98.00 }, { note: 'D3', freq: 146.83 },
+          { note: 'G3', freq: 196.00 }, { note: 'B3', freq: 246.94 }, { note: 'D4', freq: 293.66 }
+        ]
+      },
+      'Acoustic-Electric': {
+        'Acoustic Standard (E2 A2 D3 G3 B3 E4)': [
+          { note: 'E2', freq: 82.41 }, { note: 'A2', freq: 110.00 }, { note: 'D3', freq: 146.83 },
+          { note: 'G3', freq: 196.00 }, { note: 'B3', freq: 246.94 }, { note: 'E4', freq: 329.63 }
+        ],
+        'Acoustic Drop D (D2 A2 D3 G3 B3 E4)': [
+          { note: 'D2', freq: 73.42 }, { note: 'A2', freq: 110.00 }, { note: 'D3', freq: 146.83 },
+          { note: 'G3', freq: 196.00 }, { note: 'B3', freq: 246.94 }, { note: 'E4', freq: 329.63 }
+        ],
+        'DADGAD Celtic Acoustic': [
+          { note: 'D2', freq: 73.42 }, { note: 'A2', freq: 110.00 }, { note: 'D3', freq: 146.83 },
+          { note: 'G3', freq: 196.00 }, { note: 'A3', freq: 220.00 }, { note: 'D4', freq: 293.66 }
+        ],
+        'Open D Acoustic (D A D F# A D)': [
+          { note: 'D2', freq: 73.42 }, { note: 'A2', freq: 110.00 }, { note: 'D3', freq: 146.83 },
+          { note: 'F#3', freq: 185.00 }, { note: 'A3', freq: 220.00 }, { note: 'D4', freq: 293.66 }
         ],
         'Half-Step Down (Eb Ab Db Gb Bb Eb)': [
           { note: 'Eb2', freq: 77.78 }, { note: 'Ab2', freq: 103.83 }, { note: 'Db3', freq: 138.59 },
@@ -2474,27 +2527,28 @@ Ensure every value is a number from 0.0 to 10.0 and ONLY include the exact amp k
         'Drop D Bass (D A D G)': [
           { note: 'D1', freq: 36.71 }, { note: 'A1', freq: 55.00 },
           { note: 'D2', freq: 73.42 }, { note: 'G2', freq: 98.00 }
-        ]
-      },
-      'Acoustic-Electric': {
-        'Standard (E A D G B E)': [
-          { note: 'E2', freq: 82.41 }, { note: 'A2', freq: 110.00 }, { note: 'D3', freq: 146.83 },
-          { note: 'G3', freq: 196.00 }, { note: 'B3', freq: 246.94 }, { note: 'E4', freq: 329.63 }
         ],
-        'DADGAD Celtic': [
-          { note: 'D2', freq: 73.42 }, { note: 'A2', freq: 110.00 }, { note: 'D3', freq: 146.83 },
-          { note: 'G3', freq: 196.00 }, { note: 'A3', freq: 220.00 }, { note: 'D4', freq: 293.66 }
+        'Half-Step Down Bass (Eb Ab Db Gb)': [
+          { note: 'Eb1', freq: 38.89 }, { note: 'Ab1', freq: 51.91 },
+          { note: 'Db2', freq: 69.30 }, { note: 'Gb2', freq: 92.50 }
         ]
       },
       'Keyboard / Multi-FX': {
-        'Concert Reference (C3 - A4)': [
-          { note: 'C3', freq: 130.81 }, { note: 'E3', freq: 164.81 }, { note: 'G3', freq: 196.00 },
-          { note: 'C4', freq: 261.63 }, { note: 'E4', freq: 329.63 }, { note: 'A4', freq: 440.00 }
+        'Concert Reference (C4 - A440 - C5)': [
+          { note: 'C4', freq: 261.63 }, { note: 'E4', freq: 329.63 },
+          { note: 'G4', freq: 392.00 }, { note: 'A4', freq: 440.00 },
+          { note: 'B4', freq: 493.88 }, { note: 'C5', freq: 523.25 }
+        ],
+        'Standard Guitar Reference (E A D G B E)': [
+          { note: 'E2', freq: 82.41 }, { note: 'A2', freq: 110.00 }, { note: 'D3', freq: 146.83 },
+          { note: 'G3', freq: 196.00 }, { note: 'B3', freq: 246.94 }, { note: 'E4', freq: 329.63 }
         ]
       }
     };
 
     const NOTE_STRINGS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+    let tunerInstrument = activeInstrument;
     let tunerAudioCtx = null;
     let tunerAnalyser = null;
     let tunerMediaStream = null;
@@ -2504,13 +2558,33 @@ Ensure every value is a number from 0.0 to 10.0 and ONLY include the exact amp k
     let refOscillator = null;
     let refGainNode = null;
 
+    function switchTunerInstrument(instName) {
+      if (!TUNER_PRESETS[instName]) return;
+      stopReferenceTone();
+      setupTunerForInstrument(instName);
+      const meta = INSTRUMENT_META[instName] || { emoji: '🎸' };
+      showToast(`Tuner set to ${meta.emoji} ${instName}`);
+    }
+
     function setupTunerForInstrument(instName) {
-      const presets = TUNER_PRESETS[instName] || TUNER_PRESETS['Electric Guitar'];
+      tunerInstrument = TUNER_PRESETS[instName] ? instName : 'Electric Guitar';
+      const presets = TUNER_PRESETS[tunerInstrument];
       const presetNames = Object.keys(presets);
       const selectEl = document.getElementById('tuner-preset-select');
       if (!selectEl) return;
 
-      document.getElementById('tuner-subtitle').textContent = `Tailored for ${instName} • A4 = 440Hz`;
+      document.querySelectorAll('.tuner-inst-btn').forEach(btn => {
+        const isMatch = btn.dataset.tunerInst === tunerInstrument;
+        if (isMatch) {
+          btn.classList.add('bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300', 'shadow-sm');
+          btn.classList.remove('bg-slate-900/90', 'border-slate-700', 'text-slate-300');
+        } else {
+          btn.classList.remove('bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300', 'shadow-sm');
+          btn.classList.add('bg-slate-900/90', 'border-slate-700', 'text-slate-300');
+        }
+      });
+
+      document.getElementById('tuner-subtitle').textContent = `Tailored for ${tunerInstrument} • A4 = 440Hz`;
       selectEl.innerHTML = '';
       presetNames.forEach(pName => {
         const opt = document.createElement('option');
@@ -2522,7 +2596,7 @@ Ensure every value is a number from 0.0 to 10.0 and ONLY include the exact amp k
     }
 
     function onTunerPresetChange(presetName) {
-      const presets = TUNER_PRESETS[activeInstrument] || TUNER_PRESETS['Electric Guitar'];
+      const presets = TUNER_PRESETS[tunerInstrument] || TUNER_PRESETS['Electric Guitar'];
       const strings = presets[presetName] || Object.values(presets)[0];
       const container = document.getElementById('tuner-string-buttons');
       if (!container) return;

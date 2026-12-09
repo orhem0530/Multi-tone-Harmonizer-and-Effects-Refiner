@@ -1,0 +1,2760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-tone Harmonizer & Effects Refiner — Rig & Amp Knob Tweaker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono for studio rack readouts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            rack: {
+              dark: '#090d16',
+              panel: '#111827',
+              card: '#182234',
+              border: '#263349',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar for sleek studio rack look */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #10b981;
+    }
+
+    /* Realistic Studio Rotary Knob Aesthetics */
+    .rotary-knob-outer {
+      background: radial-gradient(circle at 30% 30%, #334155 0%, #0f172a 75%, #020617 100%);
+      box-shadow:
+        0 6px 12px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.18),
+        0 0 0 2px #1e293b;
+    }
+    .rotary-knob-cap {
+      background: conic-gradient(from 180deg at 50% 50%, #1e293b 0deg, #334155 90deg, #0f172a 180deg, #334155 270deg, #1e293b 360deg);
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.12), inset 0 -2px 4px rgba(0, 0, 0, 0.8);
+    }
+    .amp-tolex-bg {
+      background-color: #121826;
+      background-image: radial-gradient(#1f293d 1px, transparent 1px);
+      background-size: 8px 8px;
+    }
+    .brushed-gold-plate {
+      background: linear-gradient(135deg, #272217 0%, #1b1914 50%, #2a2315 100%);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] overflow-hidden bg-slate-950 text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Responsive App Shell (Mobile Single-Column -> Laptop Widescreen Studio Console) -->
+  <div class="flex flex-col h-full w-full max-w-md md:max-w-3xl lg:max-w-6xl mx-auto relative shadow-2xl bg-slate-900 overflow-hidden border-x border-slate-800 transition-all">
+
+    <!-- Top Studio Header -->
+    <header class="shrink-0 px-4 lg:px-6 py-3 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 flex items-center justify-between gap-3 z-20">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/50 border border-emerald-400/30">
+          <!-- Rotary Dial Brand Icon -->
+          <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <line x1="12" y1="12" x2="16.5" y2="7.5"></line>
+            <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-xs sm:text-sm lg:text-base font-extrabold tracking-tight text-white truncate">Multi-tone Harmonizer <span class="text-emerald-400">&amp; Effects Refiner</span></h1>
+            <span class="shrink-0 text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">RIG PRO</span>
+          </div>
+          <p id="header-rig-badge" class="text-[11px] lg:text-xs text-slate-400 truncate max-w-[190px] sm:max-w-xs lg:max-w-md">Les Paul HH • BOSS Katana 50</p>
+        </div>
+      </div>
+
+      <!-- Laptop / Desktop Inline Navigation Tabs (Hidden on Mobile, Shown on md+) -->
+      <nav class="hidden md:flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+        <button id="top-nav-finder" onclick="switchTab('finder')" class="top-nav-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition">
+          🎛️ Tone Finder
+        </button>
+        <button id="top-nav-tuner" onclick="switchTab('tuner')" class="top-nav-tab px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white border border-transparent transition">
+          🎙️ Studio Tuner
+        </button>
+        <button id="top-nav-rig" onclick="switchTab('rig')" class="top-nav-tab px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white border border-transparent transition">
+          🎸 My Rig
+        </button>
+        <button id="top-nav-saved" onclick="switchTab('saved')" class="top-nav-tab px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white border border-transparent transition">
+          🔖 Saved Patches
+        </button>
+      </nav>
+
+      <!-- Header Right Actions -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openApiKeyModal()" id="api-key-status-btn" title="Configure Gemini API Key for Vercel/External Hosting" class="p-1.5 lg:px-2.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300 flex items-center gap-1.5 transition active:scale-95">
+          <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+          </svg>
+          <span id="api-key-badge-text" class="text-[10px] font-mono hidden sm:inline">API</span>
+        </button>
+
+        <button onclick="switchTab('rig')" title="Configure My Gear" class="md:hidden px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-emerald-400 flex items-center gap-1.5 transition active:scale-95">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          <span>Edit Rig</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Vercel / External Host API Key Settings Modal -->
+    <div id="api-key-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-4 shadow-2xl space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+            <span class="text-amber-400">🔑</span>
+            <span>Live Web Search & AI Key (Vercel)</span>
+          </h3>
+          <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          When hosted on <strong>GitHub + Vercel</strong>, paste a free <strong>Google Gemini API Key</strong> below to enable live online song/rig search. It is saved only in your browser's <code class="text-emerald-300">localStorage</code> (never uploaded to GitHub).
+        </p>
+        <div>
+          <label for="user-gemini-key-input" class="block text-[11px] text-slate-400 mb-1">Gemini API Key (AIza...)</label>
+          <input
+            id="user-gemini-key-input"
+            type="password"
+            placeholder="AIzaSy..."
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 px-3 py-2 text-xs font-mono text-white outline-none"
+          />
+          <p class="text-[10px] text-slate-400 mt-1">
+            Leave blank inside Canvas preview (injected automatically) or to use the built-in offline tone engine.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="saveUserGeminiKey()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
+            Save Key
+          </button>
+          <button type="button" onclick="clearUserGeminiKey()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold text-xs transition">
+            Clear
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-4 py-2.5 rounded-xl bg-slate-800 border border-emerald-500/50 shadow-2xl text-xs font-medium text-emerald-300 flex items-center justify-between gap-2 transition-all">
+      <span id="toast-message">Patch saved!</span>
+      <button onclick="hideToast()" class="text-slate-400 hover:text-white">&times;</button>
+    </div>
+
+    <!-- Scrollable Main Content Container -->
+    <main id="main-scroll" class="flex-1 overflow-y-auto p-4 lg:p-6 space-y-4 lg:space-y-6 pb-6">
+
+      <!-- ========================================================= -->
+      <!-- TAB 1: TONE FINDER (2-COLUMN CONSOLE ON LAPTOP, STACKED ON MOBILE) -->
+      <!-- ========================================================= -->
+      <section id="view-finder" class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+
+        <!-- LEFT COLUMN (Controls: Instrument Selector + Song Search) -->
+        <div class="lg:col-span-5 space-y-4 lg:sticky lg:top-0">
+          <!-- Prominent Instrument Selector Bar -->
+          <div class="rounded-2xl bg-slate-800/85 border border-slate-700/90 p-3.5 shadow-lg space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>
+                </svg>
+                <span>1. Choose Instrument to Tweak</span>
+              </span>
+              <span id="active-inst-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Electric Guitar</span>
+            </div>
+
+            <div id="finder-instrument-selector" class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-inst="Electric Guitar" onclick="switchInstrumentMode('Electric Guitar')" class="inst-switch-btn active flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-center transition bg-emerald-500/20 border-emerald-500 text-emerald-300 shadow-sm">
+                <span class="text-base leading-none mb-1">🎸</span>
+                <span class="text-[10px] font-bold leading-tight">Electric</span>
+              </button>
+              <button type="button" data-inst="Bass Guitar" onclick="switchInstrumentMode('Bass Guitar')" class="inst-switch-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-center transition bg-slate-900/90 border-slate-700 text-slate-300 hover:border-slate-500">
+                <span class="text-base leading-none mb-1">🔊</span>
+                <span class="text-[10px] font-bold leading-tight">Bass</span>
+              </button>
+              <button type="button" data-inst="Acoustic-Electric" onclick="switchInstrumentMode('Acoustic-Electric')" class="inst-switch-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-center transition bg-slate-900/90 border-slate-700 text-slate-300 hover:border-slate-500">
+                <span class="text-base leading-none mb-1">🪕</span>
+                <span class="text-[10px] font-bold leading-tight">Acoustic</span>
+              </button>
+              <button type="button" data-inst="Keyboard / Multi-FX" onclick="switchInstrumentMode('Keyboard / Multi-FX')" class="inst-switch-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-center transition bg-slate-900/90 border-slate-700 text-slate-300 hover:border-slate-500">
+                <span class="text-base leading-none mb-1">🎹</span>
+                <span class="text-[10px] font-bold leading-tight">Keys/FX</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Song / Vibe Search Card -->
+          <div class="rounded-2xl bg-slate-800/70 border border-slate-700/80 p-3.5 lg:p-4 shadow-lg space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="song-input" class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <span>2. Target Song or Tone Vibe</span>
+              </label>
+              <span class="text-[11px] text-slate-400">Mapped to your rig</span>
+            </div>
+
+            <div class="relative">
+              <input
+                id="song-input"
+                type="text"
+                placeholder="e.g., Sweet Child O' Mine - Guns N' Roses"
+                class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 px-3.5 py-2.5 pr-9 text-sm text-white placeholder-slate-500 outline-none transition"
+              />
+              <button id="clear-search-btn" onclick="clearSongInput()" title="Clear input" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Song Section Selector Pills -->
+            <div>
+              <span class="block text-[11px] font-medium text-slate-400 mb-1.5">Song Section / Tone Role</span>
+              <div id="section-pills" class="grid grid-cols-2 gap-1.5">
+                <button type="button" data-section="Full / Main Rhythm" class="section-pill active px-2.5 py-2 rounded-xl text-xs font-semibold border transition bg-emerald-500/20 border-emerald-500 text-emerald-300">
+                  Full / Rhythm
+                </button>
+                <button type="button" data-section="Clean Intro / Verse" class="section-pill px-2.5 py-2 rounded-xl text-xs font-semibold border transition bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-600">
+                  Clean Verse
+                </button>
+                <button type="button" data-section="Crunch / Heavy Chorus" class="section-pill px-2.5 py-2 rounded-xl text-xs font-semibold border transition bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-600">
+                  Crunch / Chorus
+                </button>
+                <button type="button" data-section="Lead Solo / Boost" class="section-pill px-2.5 py-2 rounded-xl text-xs font-semibold border transition bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-600">
+                  Lead Solo
+                </button>
+              </div>
+            </div>
+
+            <!-- Dynamic Quick-Pick Iconic Tracks (Adapts to Chosen Instrument) -->
+            <div>
+              <span id="quick-pick-label" class="block text-[11px] font-medium text-slate-400 mb-1.5">Quick-Pick Songs for Electric Guitar</span>
+              <div id="quick-pick-chips" class="flex flex-wrap gap-1.5">
+                <!-- Populated dynamically by JS based on selected instrument -->
+              </div>
+            </div>
+
+            <!-- Primary CTA: Dial In Tone -->
+            <button
+              id="dial-btn"
+              onclick="generateToneSettings()"
+              class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-950/60 flex items-center justify-center gap-2 transition active:scale-[0.99]"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              <span id="dial-btn-label">Dial In Electric Guitar Tone</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN (Amp Faceplate, Pickups, Pedalboard & Tips) -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Loading Skeleton State -->
+          <div id="loading-card" class="hidden rounded-2xl bg-slate-800/80 border border-emerald-500/40 p-5 text-center space-y-3 shadow-xl">
+            <div class="w-11 h-11 mx-auto rounded-full border-4 border-slate-700 border-t-emerald-400 animate-spin"></div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Analyzing Song & Mapping Your Rig...</h3>
+              <p id="loading-subtext" class="text-xs text-slate-400 mt-1">Matching EQ curve, gain staging, and pedal chain</p>
+            </div>
+          </div>
+
+          <!-- Error Message Box (No alert() ever) -->
+          <div id="error-box" class="hidden rounded-2xl bg-rose-950/60 border border-rose-500/50 p-3.5 text-xs text-rose-200 space-y-1">
+            <div class="font-bold text-rose-300 flex items-center gap-1.5">
+              <span>⚠️ Tone Analysis Notice</span>
+            </div>
+            <p id="error-box-text"></p>
+          </div>
+
+          <!-- RESULT DISPLAY: AMP FACEPLATE, PICKUPS & PEDALBOARD -->
+          <div id="tone-result-container" class="space-y-4">
+
+            <!-- Song Analysis Summary Header -->
+            <div class="rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/90 p-3.5 lg:p-4 shadow-lg space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span id="res-inst-tag" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md bg-emerald-950 text-emerald-300 border border-emerald-600/50">🎸 Electric Guitar</span>
+                    <span id="res-genre-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md bg-blue-950 text-blue-300 border border-blue-700/50">Classic Hard Rock</span>
+                    <span id="res-section-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">Lead Solo</span>
+                  </div>
+                  <h2 id="res-song-title" class="text-base lg:text-lg font-extrabold text-white mt-1.5 leading-snug">Sweet Child O' Mine — Guns N' Roses</h2>
+                </div>
+                <button onclick="saveCurrentPatch()" class="shrink-0 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md flex items-center gap-1.5 transition active:scale-95">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                    <polyline points="7 3 7 8 15 8"></polyline>
+                  </svg>
+                  <span>Save Patch</span>
+                </button>
+              </div>
+              <p id="res-tone-summary" class="text-xs lg:text-sm text-slate-300 leading-relaxed">
+                Warm, singing neck-humbucker lead tone with vocal midrange push, smooth tube saturation, and subtle slapback/ambience.
+              </p>
+              <!-- Grounded Web Reference Sources Container -->
+              <div id="res-sources-wrapper" class="hidden pt-2 border-t border-slate-700/70 space-y-1.5">
+                <div class="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-emerald-400">
+                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                  </svg>
+                  <span>Live Web Tone & Gear References</span>
+                </div>
+                <div id="res-sources-list" class="flex flex-wrap gap-1.5"></div>
+              </div>
+            </div>
+
+            <!-- 1. INSTRUMENT & PICKUP / PREAMP SETTINGS -->
+            <div class="rounded-2xl bg-slate-800/75 border border-slate-700/80 p-3.5 lg:p-4 space-y-3 shadow-md">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>
+                  </svg>
+                  <span id="res-inst-card-title">1. Instrument & Pickup Setup</span>
+                </h3>
+                <span id="res-instrument-name" class="text-[11px] font-mono text-slate-400">Les Paul Standard (HH)</span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2.5">
+                <div class="rounded-xl bg-slate-950/90 border border-slate-700/80 p-2.5 text-center">
+                  <span id="res-pickup-label" class="block text-[10px] uppercase text-slate-400">Pickup Switch</span>
+                  <span id="res-pickup-pos" class="block text-xs font-bold text-emerald-400 mt-1">Neck (Rhythm)</span>
+                </div>
+                <div class="rounded-xl bg-slate-950/90 border border-slate-700/80 p-2.5 text-center">
+                  <span id="res-vol-label" class="block text-[10px] uppercase text-slate-400">Guitar Vol</span>
+                  <span id="res-guitar-vol" class="block text-sm font-mono font-bold text-amber-400 mt-0.5">8.5 / 10</span>
+                </div>
+                <div class="rounded-xl bg-slate-950/90 border border-slate-700/80 p-2.5 text-center">
+                  <span id="res-tone-label" class="block text-[10px] uppercase text-slate-400">Guitar Tone</span>
+                  <span id="res-guitar-tone" class="block text-sm font-mono font-bold text-amber-400 mt-0.5">6.5 / 10</span>
+                </div>
+              </div>
+              <p id="res-pickup-note" class="text-[11px] lg:text-xs text-slate-300 bg-slate-900/70 rounded-lg px-2.5 py-1.5 border border-slate-800">
+                Rolling the guitar Tone knob back to ~6.5 rounds off harsh pick attack for that creamy Slash vocal sustain.
+              </p>
+            </div>
+
+            <!-- 2. VISUAL AMPLIFIER FACEPLATE & ROTARY KNOBS -->
+            <div class="rounded-2xl amp-tolex-bg border-2 border-slate-700 p-3.5 lg:p-4 shadow-2xl space-y-3">
+              <!-- Brushed Gold Amp Nameplate Header -->
+              <div class="brushed-gold-plate rounded-xl px-3 py-2 flex items-center justify-between">
+                <div>
+                  <span class="text-[10px] font-mono uppercase tracking-widest text-amber-400/90 block">Amplifier Faceplate</span>
+                  <h3 id="res-amp-name" class="text-sm lg:text-base font-extrabold text-white tracking-tight">BOSS Katana 50 Gen 3</h3>
+                </div>
+                <div class="text-right">
+                  <span class="text-[10px] uppercase text-slate-400 block">Channel / Voice</span>
+                  <span id="res-amp-channel" class="inline-block text-xs font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">LEAD / CRUNCH</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                <span>Drag dials or tap <strong>- / +</strong> to fine-tune</span>
+                <span class="font-mono text-amber-400">0 — 10 Scale</span>
+              </div>
+
+              <!-- Dynamic Rotary Knobs Grid (3 cols on mobile, 4-5 cols on tablet/laptop) -->
+              <div id="amp-knobs-grid" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
+                <!-- Populated dynamically by JS -->
+              </div>
+            </div>
+
+            <!-- 3. PEDALBOARD SIGNAL CHAIN -->
+            <div class="rounded-2xl bg-slate-800/75 border border-slate-700/80 p-3.5 lg:p-4 space-y-3 shadow-md">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                    <circle cx="12" cy="14" r="3"></circle>
+                    <line x1="8" y1="6" x2="8.01" y2="6"></line>
+                    <line x1="16" y1="6" x2="16.01" y2="6"></line>
+                  </svg>
+                  <span>3. Pedalboard Settings</span>
+                </h3>
+                <span class="text-[11px] text-slate-400">Signal order → Amp</span>
+              </div>
+
+              <div id="pedalboard-results-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5">
+                <!-- Populated dynamically by JS -->
+              </div>
+            </div>
+
+            <!-- 4. PRO MIX & PLAYING TIPS -->
+            <div class="rounded-2xl bg-blue-950/35 border border-blue-800/50 p-3.5 lg:p-4 space-y-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-blue-300 flex items-center gap-1.5">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+                <span>Studio & Playing Tips</span>
+              </h3>
+              <ul id="res-pro-tips" class="space-y-1.5 text-xs text-slate-200 list-disc pl-4">
+                <li>Pick slightly closer to the neck joint for rounder harmonic overtones.</li>
+                <li>If your room is bright, lower Presence by 1 notch to keep high notes sweet.</li>
+              </ul>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 2: MY RIG (2-COLUMN ON LAPTOP, STACKED ON MOBILE)     -->
+      <!-- ========================================================= -->
+      <section id="view-rig" class="hidden max-w-4xl mx-auto space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base lg:text-lg font-extrabold text-white">My Gear Profile</h2>
+            <p class="text-xs text-slate-400">Each instrument saves its own dedicated rig</p>
+          </div>
+          <button onclick="resetRigToDefault()" class="text-xs text-slate-400 hover:text-amber-400 underline">
+            Reset Current
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <!-- Left Column: Instrument Profile + Presets + Details -->
+          <div class="space-y-4">
+            <!-- Instrument Profile Switcher inside My Rig -->
+            <div class="rounded-2xl bg-slate-800/85 border border-slate-700 p-3.5 space-y-2">
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-amber-400">Active Instrument Profile</span>
+              <div id="rig-instrument-selector" class="grid grid-cols-4 gap-1.5">
+                <button type="button" data-inst="Electric Guitar" onclick="switchInstrumentMode('Electric Guitar')" class="inst-switch-btn active flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-center transition bg-emerald-500/20 border-emerald-500 text-emerald-300">
+                  <span class="text-base leading-none mb-1">🎸</span>
+                  <span class="text-[10px] font-bold leading-tight">Electric</span>
+                </button>
+                <button type="button" data-inst="Bass Guitar" onclick="switchInstrumentMode('Bass Guitar')" class="inst-switch-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-center transition bg-slate-900/90 border-slate-700 text-slate-300">
+                  <span class="text-base leading-none mb-1">🔊</span>
+                  <span class="text-[10px] font-bold leading-tight">Bass</span>
+                </button>
+                <button type="button" data-inst="Acoustic-Electric" onclick="switchInstrumentMode('Acoustic-Electric')" class="inst-switch-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-center transition bg-slate-900/90 border-slate-700 text-slate-300">
+                  <span class="text-base leading-none mb-1">🪕</span>
+                  <span class="text-[10px] font-bold leading-tight">Acoustic</span>
+                </button>
+                <button type="button" data-inst="Keyboard / Multi-FX" onclick="switchInstrumentMode('Keyboard / Multi-FX')" class="inst-switch-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-center transition bg-slate-900/90 border-slate-700 text-slate-300">
+                  <span class="text-base leading-none mb-1">🎹</span>
+                  <span class="text-[10px] font-bold leading-tight">Keys/FX</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Quick Rig Presets (Filtered for Active Instrument) -->
+            <div class="rounded-2xl bg-slate-800/70 border border-slate-700 p-3.5 space-y-2">
+              <span id="rig-templates-label" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-400">Quick-Load Presets for Electric Guitar</span>
+              <div id="rig-templates-grid" class="grid grid-cols-2 gap-2">
+                <!-- Populated dynamically per selected instrument -->
+              </div>
+            </div>
+
+            <!-- Instrument Configuration -->
+            <div class="rounded-2xl bg-slate-800/70 border border-slate-700 p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Instrument Details</h3>
+                <span class="text-[10px] text-slate-400">Pick model &amp; tap Get</span>
+              </div>
+              <div class="space-y-2.5">
+                <div>
+                  <label for="rig-instrument-type" class="block text-[11px] text-slate-400 mb-1">1. Category</label>
+                  <select id="rig-instrument-type" onchange="onRigCategoryDropdownChange(this.value)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white focus:border-emerald-500 outline-none">
+                    <option value="Electric Guitar">Electric Guitar</option>
+                    <option value="Bass Guitar">Bass Guitar</option>
+                    <option value="Acoustic-Electric">Acoustic-Electric</option>
+                    <option value="Keyboard / Multi-FX">Keyboard / Multi-FX</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="rig-instrument-model-select" class="block text-[11px] text-slate-400 mb-1">2. Instrument Model</label>
+                  <div class="flex items-center gap-2">
+                    <select id="rig-instrument-model-select" onchange="onRigModelSelectChange(this.value)" class="flex-1 min-w-0 rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white focus:border-emerald-500 outline-none">
+                      <!-- Populated dynamically based on Category -->
+                    </select>
+                    <button
+                      type="button"
+                      id="rig-get-model-btn"
+                      onclick="fetchInstrumentModelSpecs()"
+                      class="shrink-0 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-md transition active:scale-95 flex items-center gap-1"
+                    >
+                      <span>Get</span>
+                    </button>
+                  </div>
+                  <!-- Manual Input Field (Shown when "Custom / Enter Manually..." is selected) -->
+                  <input
+                    id="rig-instrument-name"
+                    type="text"
+                    placeholder="Type custom instrument model name..."
+                    class="hidden mt-2 w-full rounded-xl bg-slate-950 border border-emerald-500/60 px-3 py-2 text-xs text-white focus:border-emerald-400 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label for="rig-pickup-config" class="block text-[11px] text-slate-400 mb-1">3. Pickup / Preamp Config</label>
+                  <select id="rig-pickup-config" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white focus:border-emerald-500 outline-none">
+                    <!-- Populated dynamically per instrument category -->
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Amp Faceplate Knobs + Pedalboard Chain -->
+          <div class="space-y-4">
+            <!-- Amplifier & Physical Knobs Configuration -->
+            <div class="rounded-2xl bg-slate-800/70 border border-slate-700 p-3.5 space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Amplifier & Faceplate Knobs</h3>
+              <div class="space-y-2.5">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Amplifier Model</label>
+                  <input id="rig-amp-name" type="text" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:border-emerald-500 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Available Channels / Amp Voices</label>
+                  <input id="rig-amp-channels" type="text" placeholder="e.g., Clean, Crunch, Lead, Brown" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:border-emerald-500 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Exact Faceplate Knobs (comma-separated)</label>
+                  <input id="rig-amp-knobs" type="text" placeholder="Gain, Volume, Bass, Middle, Treble, Presence, Reverb" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs font-mono text-emerald-300 focus:border-emerald-500 outline-none" />
+                  <p class="text-[10px] text-slate-400 mt-1">Only list knobs physically present on your amp (e.g., remove Presence if your amp doesn't have one).</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pedalboard Chain Editor -->
+            <div class="rounded-2xl bg-slate-800/70 border border-slate-700 p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Pedalboard & Multi-FX Chain</h3>
+                <button type="button" onclick="addPedalToRig()" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition">
+                  + Add Pedal
+                </button>
+              </div>
+
+              <div id="rig-pedals-list" class="space-y-2.5">
+                <!-- Dynamically rendered pedal editors -->
+              </div>
+            </div>
+
+            <!-- Save Rig Button -->
+            <button onclick="saveRigFromForm()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg transition active:scale-[0.99]">
+              Save My Rig Profile
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 3: SAVED PATCHES (RESPONSIVE GRID ON LAPTOP)          -->
+      <!-- ========================================================= -->
+      <section id="view-saved" class="hidden max-w-5xl mx-auto space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base lg:text-lg font-extrabold text-white">Saved Tone Patches</h2>
+            <p class="text-xs text-slate-400">Your bookmarked song settings</p>
+          </div>
+          <span id="saved-count-badge" class="text-xs font-mono px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-emerald-400">0 patches</span>
+        </div>
+
+        <div id="saved-patches-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <!-- Populated dynamically from localStorage -->
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 4: CHROMATIC & INSTRUMENT TUNER (2-COL ON LAPTOP)     -->
+      <!-- ========================================================= -->
+      <section id="view-tuner" class="hidden max-w-4xl mx-auto space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base lg:text-lg font-extrabold text-white">Studio Chromatic Tuner</h2>
+            <p id="tuner-subtitle" class="text-xs text-slate-400">Tailored for Electric Guitar • A4 = 440Hz</p>
+          </div>
+          <span id="tuner-mode-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">MIC STANDBY</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+          <!-- Visual Strobe / Needle Meter Display (7 cols on desktop) -->
+          <div class="md:col-span-7 rounded-2xl amp-tolex-bg border-2 border-slate-700 p-4 lg:p-5 shadow-2xl space-y-3 relative overflow-hidden">
+            <!-- Flat / In-Tune / Sharp Indicators -->
+            <div class="flex items-center justify-between text-xs font-mono font-bold px-2">
+              <span id="tuner-flat-ind" class="text-slate-600 transition-colors">◀ FLAT (♭)</span>
+              <span id="tuner-intune-ind" class="px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-800 text-slate-500 transition-all">IN TUNE</span>
+              <span id="tuner-sharp-ind" class="text-slate-600 transition-colors">SHARP (♯) ▶</span>
+            </div>
+
+            <!-- Arc / Linear Precision Cents Meter -->
+            <div class="relative pt-2 pb-1">
+              <!-- Tick Scale -->
+              <div class="flex justify-between items-end px-2 mb-1.5 text-[9px] font-mono text-slate-500">
+                <span>-50</span>
+                <span>-25</span>
+                <span class="text-emerald-400 font-bold">0</span>
+                <span>+25</span>
+                <span>+50</span>
+              </div>
+              <div class="h-3.5 w-full rounded-full bg-slate-950 border border-slate-800 relative overflow-hidden flex items-center">
+                <!-- Center Sweet Spot Zone -->
+                <div class="absolute left-1/2 -translate-x-1/2 w-6 h-full bg-emerald-500/20 border-x border-emerald-500/40"></div>
+                <!-- Moving Needle Indicator -->
+                <div id="tuner-needle" class="absolute top-0 bottom-0 w-1.5 -ml-[3px] rounded-full bg-slate-500 shadow-[0_0_10px_rgba(16,185,129,0.8)] transition-all duration-75" style="left: 50%;"></div>
+              </div>
+            </div>
+
+            <!-- Large Note & Frequency Digital Readout -->
+            <div class="text-center py-3">
+              <div class="inline-flex items-baseline justify-center gap-1">
+                <span id="tuner-note-name" class="text-6xl lg:text-7xl font-black tracking-tighter text-slate-500 transition-colors">--</span>
+                <span id="tuner-note-octave" class="text-xl lg:text-2xl font-mono font-bold text-slate-500"></span>
+              </div>
+              <div class="flex items-center justify-center gap-3 mt-1 font-mono text-xs">
+                <span id="tuner-freq-readout" class="text-slate-400">0.0 Hz</span>
+                <span class="text-slate-700">•</span>
+                <span id="tuner-cents-readout" class="text-slate-400">0 cents</span>
+              </div>
+            </div>
+
+            <!-- Microphone Start/Stop CTA -->
+            <button id="tuner-mic-btn" type="button" onclick="toggleTunerMic()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.99]">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+              <span id="tuner-mic-btn-label">Start Microphone Tuner</span>
+            </button>
+
+            <p id="tuner-error-msg" class="hidden text-[11px] text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-lg px-2.5 py-1.5 text-center"></p>
+          </div>
+
+          <!-- Right Column: Tuning Preset & Reference Pitch String Pegs (5 cols on desktop) -->
+          <div class="md:col-span-5 space-y-4">
+            <!-- Tuning Preset Selector -->
+            <div class="rounded-2xl bg-slate-800/80 border border-slate-700 p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <label for="tuner-preset-select" class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Target Tuning</label>
+                <span class="text-[10px] text-slate-400">Tap pegs below for tone</span>
+              </div>
+              <select id="tuner-preset-select" onchange="onTunerPresetChange(this.value)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs font-semibold text-white focus:border-emerald-500 outline-none">
+                <!-- Populated dynamically based on active instrument -->
+              </select>
+            </div>
+
+            <!-- Interactive Reference Pitch String Pegs (Tune by Ear) -->
+            <div class="rounded-2xl bg-slate-800/75 border border-slate-700 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Reference Tone Generator</h3>
+                <button type="button" onclick="stopReferenceTone()" class="text-[11px] text-slate-400 hover:text-white underline">Stop Tone</button>
+              </div>
+              <p class="text-[11px] text-slate-400">Tap any note below to play a clean reference pitch through your speaker:</p>
+              <div id="tuner-string-buttons" class="grid grid-cols-3 gap-2">
+                <!-- Populated dynamically by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar (Mobile) + Copyright Footer (All Devices) -->
+    <footer class="shrink-0 w-full z-30 bg-slate-900/95 backdrop-blur-md border-t border-slate-800">
+      <nav class="grid grid-cols-4 md:hidden px-1.5 pt-1.5 pb-1">
+        <button id="nav-finder" onclick="switchTab('finder')" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-400 transition">
+          <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <line x1="12" y1="12" x2="16" y2="8"></line>
+          </svg>
+          <span class="text-[10px] font-bold">Tone Finder</span>
+        </button>
+
+        <button id="nav-tuner" onclick="switchTab('tuner')" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+          <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 2v10"></path>
+            <path d="M8 2v7a4 4 0 0 0 8 0V2"></path>
+            <line x1="12" y1="13" x2="12" y2="22"></line>
+            <line x1="9" y1="22" x2="15" y2="22"></line>
+          </svg>
+          <span class="text-[10px] font-bold">Tuner</span>
+        </button>
+
+        <button id="nav-rig" onclick="switchTab('rig')" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+          <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </svg>
+          <span class="text-[10px] font-bold">My Rig</span>
+        </button>
+
+        <button id="nav-saved" onclick="switchTab('saved')" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+          <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="text-[10px] font-bold">Saved</span>
+        </button>
+      </nav>
+      <div class="text-center py-2 border-t md:border-t-0 border-slate-800/60">
+        <p class="text-[10px] text-slate-500 tracking-wide">&copy; 2026 Orhem Abasolo. All rights reserved.</p>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Hidden textarea fallback for clipboard copy -->
+  <textarea id="clipboard-helper" class="sr-only" aria-hidden="true"></textarea>
+
+  <script>
+    // =========================================================================
+    // 1. INSTRUMENT CATEGORIES, PRESETS, QUICK-PICK SONGS & DEMO RESULTS
+    // =========================================================================
+    const INSTRUMENT_META = {
+      'Electric Guitar': {
+        emoji: '🎸',
+        shortLabel: 'Electric',
+        placeholder: "e.g., Sweet Child O' Mine - Guns N' Roses",
+        pickupLabel: 'Pickup Switch',
+        volLabel: 'Guitar Vol',
+        toneLabel: 'Guitar Tone',
+        models: [
+          {
+            name: 'Gibson / Epiphone Les Paul Standard',
+            pickupConfig: 'HH (Dual Humbucker)',
+            ampName: 'BOSS Katana 50 Gen 3',
+            ampChannels: 'Clean, Crunch, Lead, Brown, Acoustic',
+            ampKnobs: ['Gain', 'Volume', 'Bass', 'Middle', 'Treble', 'Presence', 'Reverb'],
+            pedals: [
+              { name: 'Tube Overdrive (TS-Style)', knobs: ['Drive', 'Tone', 'Level'] },
+              { name: 'Analog Delay', knobs: ['Time', 'Feedback', 'Mix'] }
+            ]
+          },
+          {
+            name: 'Fender Player Stratocaster',
+            pickupConfig: 'SSS (3 Single Coils)',
+            ampName: 'Fender Mustang LT25',
+            ampChannels: 'Fender Clean, Deluxe Tweed, British 80s, Super Rock',
+            ampKnobs: ['Gain', 'Volume', 'Treble', 'Middle', 'Bass', 'Master'],
+            pedals: [
+              { name: 'Blues Overdrive', knobs: ['Gain', 'Tone', 'Level'] },
+              { name: 'Stereo Chorus', knobs: ['Rate', 'Depth', 'Level'] }
+            ]
+          },
+          {
+            name: 'Fender Telecaster',
+            pickupConfig: 'SS (Telecaster Style)',
+            ampName: 'Fender Blues Junior IV',
+            ampChannels: 'Clean, Fat Boost',
+            ampKnobs: ['Volume', 'Treble', 'Bass', 'Middle', 'Master', 'Reverb'],
+            pedals: [
+              { name: 'Compressor Sustainer', knobs: ['Sustain', 'Attack', 'Level'] },
+              { name: 'Slapback Tape Echo', knobs: ['Time', 'Repeat', 'Mix'] }
+            ]
+          },
+          {
+            name: 'Ibanez RG / JEM Superstrat',
+            pickupConfig: 'HSS (Humbucker + 2 Singles)',
+            ampName: 'BOSS Katana 50 Gen 3',
+            ampChannels: 'Clean, Crunch, Lead, Brown',
+            ampKnobs: ['Gain', 'Volume', 'Bass', 'Middle', 'Treble', 'Presence', 'Reverb'],
+            pedals: [
+              { name: 'High-Gain Distortion', knobs: ['Dist', 'Tone', 'Level'] },
+              { name: 'Digital Stereo Delay', knobs: ['Time', 'Feedback', 'Level'] }
+            ]
+          },
+          {
+            name: 'PRS Custom 24',
+            pickupConfig: 'HH (Dual Humbucker)',
+            ampName: 'Marshall DSL40CR',
+            ampChannels: 'Classic Gain, Ultra Gain',
+            ampKnobs: ['Gain', 'Volume', 'Treble', 'Middle', 'Bass', 'Presence', 'Resonance', 'Reverb'],
+            pedals: [
+              { name: 'Transparent Overdrive', knobs: ['Gain', 'Treble', 'Output'] }
+            ]
+          },
+          {
+            name: 'ESP LTD EC-1000 / Active Metal',
+            pickupConfig: 'Active Humbuckers (EMG/Fishman)',
+            ampName: 'Peavey 6505 / High-Gain Stack',
+            ampChannels: 'Rhythm, Crunch, Lead',
+            ampKnobs: ['Pre-Gain', 'Low', 'Mid', 'High', 'Post-Gain', 'Resonance', 'Presence'],
+            pedals: [
+              { name: 'Noise Gate', knobs: ['Threshold', 'Decay'] },
+              { name: 'Tube Screamer Boost', knobs: ['Drive', 'Tone', 'Level'] }
+            ]
+          }
+        ],
+        pickupOptions: [
+          'HH (Dual Humbucker)',
+          'SSS (3 Single Coils)',
+          'HSS (Humbucker + 2 Singles)',
+          'SS (Telecaster Style)',
+          'P90 (Single Coil Soapbar)',
+          'Active Humbuckers (EMG/Fishman)'
+        ],
+        quickSongs: [
+          { label: "🎸 Sweet Child O' Mine", query: "Sweet Child O' Mine - Guns N' Roses", section: "Lead Solo / Boost" },
+          { label: "🇵🇭 Ang Huling El Bimbo", query: "Ang Huling El Bimbo - Eraserheads", section: "Clean Intro / Verse" },
+          { label: "🤘 Enter Sandman", query: "Enter Sandman - Metallica", section: "Crunch / Heavy Chorus" },
+          { label: "✨ Slow Dancing (Mayer)", query: "Slow Dancing in a Burning Room - John Mayer", section: "Full / Main Rhythm" }
+        ],
+        templates: [
+          {
+            id: 'lp_katana',
+            title: 'Les Paul + Katana 50',
+            subtitle: 'HH • BOSS Katana + OD',
+            rig: {
+              instrumentName: 'Gibson / Epiphone Les Paul Standard',
+              instrumentType: 'Electric Guitar',
+              pickupConfig: 'HH (Dual Humbucker)',
+              ampName: 'BOSS Katana 50 Gen 3',
+              ampChannels: 'Clean, Crunch, Lead, Brown, Acoustic',
+              ampKnobs: ['Gain', 'Volume', 'Bass', 'Middle', 'Treble', 'Presence', 'Reverb'],
+              pedals: [
+                { name: 'Tube Overdrive (TS-Style)', knobs: ['Drive', 'Tone', 'Level'] },
+                { name: 'Analog Delay', knobs: ['Time', 'Feedback', 'Mix'] }
+              ]
+            }
+          },
+          {
+            id: 'strat_lt25',
+            title: 'Strat + Mustang LT25',
+            subtitle: 'SSS • Fender Modeling',
+            rig: {
+              instrumentName: 'Fender Player Stratocaster',
+              instrumentType: 'Electric Guitar',
+              pickupConfig: 'SSS (3 Single Coils)',
+              ampName: 'Fender Mustang LT25',
+              ampChannels: 'Fender Clean, Deluxe Tweed, British 80s, Super Rock',
+              ampKnobs: ['Gain', 'Volume', 'Treble', 'Middle', 'Bass', 'Master'],
+              pedals: [
+                { name: 'Blues Overdrive', knobs: ['Gain', 'Tone', 'Level'] },
+                { name: 'Stereo Chorus', knobs: ['Rate', 'Depth', 'Level'] }
+              ]
+            }
+          }
+        ]
+      },
+      'Bass Guitar': {
+        emoji: '🔊',
+        shortLabel: 'Bass',
+        placeholder: "e.g., Hysteria - Muse or Come Together - The Beatles",
+        pickupLabel: 'Pickup Blend',
+        volLabel: 'Bass Vol',
+        toneLabel: 'Tone / Active EQ',
+        models: [
+          {
+            name: 'Fender Jazz Bass',
+            pickupConfig: 'J-Bass (Dual Single Coil)',
+            ampName: 'Fender Rumble 40',
+            ampChannels: 'Clean, Bright, Contour, Vintage, Overdrive',
+            ampKnobs: ['Gain', 'Drive', 'Level', 'Bass', 'Low-Mid', 'High-Mid', 'Treble', 'Master'],
+            pedals: [
+              { name: 'Bass Compressor', knobs: ['Sustain', 'Attack', 'Blend', 'Level'] },
+              { name: 'Bass Overdrive / Fuzz', knobs: ['Drive', 'Blend', 'Tone', 'Level'] }
+            ]
+          },
+          {
+            name: 'Fender Precision Bass',
+            pickupConfig: 'P-Bass (Split Single Coil)',
+            ampName: 'Ampeg Rocket Bass RB-108',
+            ampChannels: 'Normal, SGT Overdrive',
+            ampKnobs: ['Volume', 'Bass', 'Midrange', 'Treble', 'SGT Grit', 'Level'],
+            pedals: [
+              { name: 'Bass Preamp / DI', knobs: ['Drive', 'Bass', 'Mid', 'Treble', 'Blend'] }
+            ]
+          },
+          {
+            name: 'Music Man StingRay 4/5',
+            pickupConfig: 'Active Humbucker (StingRay Style)',
+            ampName: 'Gallien-Krueger MB115',
+            ampChannels: 'Clean, Boost',
+            ampKnobs: ['Gain', 'Bass', 'Lo-Mid', 'Hi-Mid', 'Treble', 'Boost', 'Master'],
+            pedals: [
+              { name: 'Optical Bass Compressor', knobs: ['Comp', 'Gain'] }
+            ]
+          },
+          {
+            name: 'Ibanez SR / Soundgear 5-String',
+            pickupConfig: 'Active 4/5-String Dual Soapbar',
+            ampName: 'Darkglass Microtubes Combo',
+            ampChannels: 'Clean, B3K Drive, VMT Drive',
+            ampKnobs: ['Gain', 'Drive', 'Blend', 'Bass', 'Low-Mid', 'High-Mid', 'Treble', 'Master'],
+            pedals: [
+              { name: 'Darkglass Bass Preamp', knobs: ['Blend', 'Level', 'Drive', 'Grunt'] }
+            ]
+          },
+          {
+            name: 'Yamaha TRBX / PJ Bass',
+            pickupConfig: 'PJ (Precision + Jazz)',
+            ampName: 'Fender Rumble 40',
+            ampChannels: 'Clean, Bright, Vintage, Overdrive',
+            ampKnobs: ['Gain', 'Drive', 'Level', 'Bass', 'Low-Mid', 'High-Mid', 'Treble', 'Master'],
+            pedals: [
+              { name: 'Bass Chorus / Octaver', knobs: ['Octave', 'Dry', 'Depth'] }
+            ]
+          }
+        ],
+        pickupOptions: [
+          'J-Bass (Dual Single Coil)',
+          'P-Bass (Split Single Coil)',
+          'PJ (Precision + Jazz)',
+          'Active Humbucker (StingRay Style)',
+          'Active 4/5-String Dual Soapbar',
+          'Headless Multi-Scale Bass'
+        ],
+        quickSongs: [
+          { label: "🔊 Hysteria - Muse", query: "Hysteria - Muse", section: "Full / Main Rhythm" },
+          { label: "🕺 Billie Jean - MJ", query: "Billie Jean - Michael Jackson", section: "Full / Main Rhythm" },
+          { label: "🔥 Schism - Tool", query: "Schism - Tool", section: "Crunch / Heavy Chorus" },
+          { label: "🌊 Come Together", query: "Come Together - The Beatles", section: "Clean Intro / Verse" }
+        ],
+        templates: [
+          {
+            id: 'jbass_rumble',
+            title: 'Jazz Bass + Rumble 40',
+            subtitle: 'JJ • Fender Rumble 40',
+            rig: {
+              instrumentName: 'Fender Jazz Bass',
+              instrumentType: 'Bass Guitar',
+              pickupConfig: 'J-Bass (Dual Single Coil)',
+              ampName: 'Fender Rumble 40',
+              ampChannels: 'Clean, Bright, Contour, Vintage, Overdrive',
+              ampKnobs: ['Gain', 'Drive', 'Level', 'Bass', 'Low-Mid', 'High-Mid', 'Treble', 'Master'],
+              pedals: [
+                { name: 'Bass Compressor', knobs: ['Sustain', 'Attack', 'Blend', 'Level'] },
+                { name: 'Bass Overdrive / Fuzz', knobs: ['Drive', 'Blend', 'Tone', 'Level'] }
+              ]
+            }
+          },
+          {
+            id: 'pbass_ampeg',
+            title: 'P-Bass + Ampeg RB-108',
+            subtitle: 'Split Coil • Classic Motown/Rock',
+            rig: {
+              instrumentName: 'Fender Precision Bass',
+              instrumentType: 'Bass Guitar',
+              pickupConfig: 'P-Bass (Split Single Coil)',
+              ampName: 'Ampeg Rocket Bass RB-108',
+              ampChannels: 'Normal, SGT Overdrive',
+              ampKnobs: ['Volume', 'Bass', 'Midrange', 'Treble', 'SGT Grit', 'Level'],
+              pedals: [
+                { name: 'Bass Preamp / DI', knobs: ['Drive', 'Bass', 'Mid', 'Treble', 'Blend'] }
+              ]
+            }
+          }
+        ]
+      },
+      'Acoustic-Electric': {
+        emoji: '🪕',
+        shortLabel: 'Acoustic',
+        placeholder: "e.g., Hotel California (Unplugged) or Fast Car",
+        pickupLabel: 'Preamp / Phase',
+        volLabel: 'Preamp Vol',
+        toneLabel: 'Brilliance / Notch',
+        models: [
+          {
+            name: 'Taylor / Martin Dreadnought Acoustic-Electric',
+            pickupConfig: 'Undersaddle Piezo + Preamp',
+            ampName: 'Fishman Loudbox Mini Acoustic Amp',
+            ampChannels: 'Instrument Channel (Phase Normal/Invert)',
+            ampKnobs: ['Gain', 'Low', 'Mid', 'High', 'Reverb', 'Chorus', 'Master'],
+            pedals: [
+              { name: 'Acoustic Preamp & IR Loader', knobs: ['Blend', 'Notch', 'Bass', 'Treble', 'Volume'] }
+            ]
+          },
+          {
+            name: 'Taylor 214ce / 314ce (ES2)',
+            pickupConfig: 'Expression System (ES2)',
+            ampName: 'Fishman Loudbox Mini Acoustic Amp',
+            ampChannels: 'Instrument Channel',
+            ampKnobs: ['Gain', 'Low', 'Mid', 'High', 'Reverb', 'Chorus', 'Master'],
+            pedals: [
+              { name: 'Acoustic Reverb & Chorus', knobs: ['Reverb', 'Chorus', 'Tone', 'Level'] }
+            ]
+          },
+          {
+            name: 'Grand Auditorium Cutaway Acoustic',
+            pickupConfig: 'Piezo + Internal Mic Blend',
+            ampName: 'BOSS Katana 50 (Acoustic Channel)',
+            ampChannels: 'Acoustic',
+            ampKnobs: ['Gain', 'Volume', 'Bass', 'Middle', 'Treble', 'Presence', 'Reverb'],
+            pedals: [
+              { name: 'Acoustic Body Rez / Comp', knobs: ['Body', 'Sustain', 'Level'] }
+            ]
+          },
+          {
+            name: 'Cordoba / Yamaha Nylon Classical',
+            pickupConfig: 'Nylon Classical Piezo',
+            ampName: 'Roland AC-60 Acoustic Chorus',
+            ampChannels: 'Guitar Channel (Piezo/Magnetic)',
+            ampKnobs: ['Volume', 'Bass', 'Middle', 'Treble', 'Chorus', 'Reverb/Delay', 'Master'],
+            pedals: []
+          }
+        ],
+        pickupOptions: [
+          'Undersaddle Piezo + Preamp',
+          'Piezo + Internal Mic Blend',
+          'Magnetic Soundhole Pickup',
+          'Nylon Classical Piezo',
+          'Expression System (ES2)'
+        ],
+        quickSongs: [
+          { label: "🌴 Hotel California (Live)", query: "Hotel California (Hell Freezes Over Acoustic) - Eagles", section: "Full / Main Rhythm" },
+          { label: "🚗 Fast Car - Tracy Chapman", query: "Fast Car - Tracy Chapman", section: "Clean Intro / Verse" },
+          { label: "🌧️ Tears in Heaven", query: "Tears in Heaven - Eric Clapton", section: "Lead Solo / Boost" },
+          { label: "🇵🇭 With A Smile", query: "With A Smile - Eraserheads", section: "Full / Main Rhythm" }
+        ],
+        templates: [
+          {
+            id: 'dread_fishman',
+            title: 'Dreadnought + Fishman Loudbox',
+            subtitle: 'Piezo • Acoustic Amp',
+            rig: {
+              instrumentName: 'Taylor / Martin Dreadnought Acoustic-Electric',
+              instrumentType: 'Acoustic-Electric',
+              pickupConfig: 'Undersaddle Piezo + Preamp',
+              ampName: 'Fishman Loudbox Mini Acoustic Amp',
+              ampChannels: 'Instrument Channel (Phase Normal/Invert)',
+              ampKnobs: ['Gain', 'Low', 'Mid', 'High', 'Reverb', 'Chorus', 'Master'],
+              pedals: [
+                { name: 'Acoustic Preamp & IR Loader', knobs: ['Blend', 'Notch', 'Bass', 'Treble', 'Volume'] }
+              ]
+            }
+          },
+          {
+            id: 'grand_katana_ac',
+            title: 'Grand Auditorium + Katana Acoustic',
+            subtitle: 'Piezo/Mic • Clean Acoustic Voice',
+            rig: {
+              instrumentName: 'Grand Auditorium Cutaway Acoustic',
+              instrumentType: 'Acoustic-Electric',
+              pickupConfig: 'Piezo + Internal Mic Blend',
+              ampName: 'BOSS Katana 50 (Acoustic Channel)',
+              ampChannels: 'Acoustic',
+              ampKnobs: ['Gain', 'Volume', 'Bass', 'Middle', 'Treble', 'Presence', 'Reverb'],
+              pedals: [
+                { name: 'Acoustic Body Rez / Comp', knobs: ['Body', 'Sustain', 'Level'] }
+              ]
+            }
+          }
+        ]
+      },
+      'Keyboard / Multi-FX': {
+        emoji: '🎹',
+        shortLabel: 'Keys/FX',
+        placeholder: "e.g., Jump - Van Halen or Direct Multi-FX Rig",
+        pickupLabel: 'Patch / Amp Sim',
+        volLabel: 'Output Vol',
+        toneLabel: 'Filter / Brightness',
+        models: [
+          {
+            name: 'M-VAVE Cube Baby / Tank-G Direct',
+            pickupConfig: 'M-VAVE Cube Baby / Tank-G Direct',
+            ampName: 'FRFR Powered Monitor / PA Flat',
+            ampChannels: 'Flat Full-Range',
+            ampKnobs: ['Input Gain', 'Low EQ', 'High EQ', 'Master Volume'],
+            pedals: [
+              { name: 'M-VAVE Cube Baby / Tank-G', knobs: ['Amp/Type', 'Gain', 'Tone', 'Mod/Delay', 'Reverb', 'Vol'] }
+            ]
+          },
+          {
+            name: 'Line 6 HX Stomp / POD Go',
+            pickupConfig: 'HX Stomp / Multi-FX Amp Modeler',
+            ampName: 'Headrush FRFR-108 / PA Direct',
+            ampChannels: 'Stereo Line Flat',
+            ampKnobs: ['Input Level', 'Contour', 'Master Volume'],
+            pedals: [
+              { name: 'HX Stomp Amp + Cab Block', knobs: ['Drive', 'Bass', 'Mid', 'Treble', 'Presence', 'Ch Vol'] }
+            ]
+          },
+          {
+            name: '61-Key Stage Synthesizer / Workstation',
+            pickupConfig: 'Stage Keyboard / Synth Engine',
+            ampName: 'Roland KC-200 Keyboard Amp',
+            ampChannels: 'Ch 1 Stereo Line',
+            ampKnobs: ['Channel Vol', 'Low', 'Middle', 'High', 'Master Vol'],
+            pedals: [
+              { name: 'Synth Filter / Chorus Rack', knobs: ['Cutoff', 'Resonance', 'Attack', 'Release', 'Mix'] }
+            ]
+          },
+          {
+            name: 'Nord Stage / Yamaha CP Stage Piano',
+            pickupConfig: 'Stage Keyboard / Synth Engine',
+            ampName: 'Stereo PA / Stage Monitor',
+            ampChannels: 'Stereo Piano / Synth',
+            ampKnobs: ['Gain', 'Low', 'Mid', 'High', 'Reverb', 'Master'],
+            pedals: []
+          }
+        ],
+        pickupOptions: [
+          'M-VAVE Cube Baby / Tank-G Direct',
+          'HX Stomp / Multi-FX Amp Modeler',
+          'Stage Keyboard / Synth Engine',
+          'Analog Synth / Pad Lead',
+          'FRFR Speaker / PA Direct'
+        ],
+        quickSongs: [
+          { label: "🎹 Jump - Van Halen", query: "Jump - Van Halen (Ob-Xa Brass Synth)", section: "Full / Main Rhythm" },
+          { label: "🎛️ M-VAVE Worship Clean", query: "Oceans (Where Feet May Fail) - Hillsong United", section: "Clean Intro / Verse" },
+          { label: "⚡ Blinding Lights Synth", query: "Blinding Lights - The Weeknd", section: "Lead Solo / Boost" },
+          { label: "🎸 Numb - Linkin Park", query: "Numb - Linkin Park", section: "Crunch / Heavy Chorus" }
+        ],
+        templates: [
+          {
+            id: 'mvave_direct',
+            title: 'M-VAVE Cube Baby / Tank-G Direct',
+            subtitle: 'Multi-FX + Cab IR → FRFR / PA',
+            rig: {
+              instrumentName: 'Electric Guitar into M-VAVE Multi-FX',
+              instrumentType: 'Keyboard / Multi-FX',
+              pickupConfig: 'M-VAVE Cube Baby / Tank-G Direct',
+              ampName: 'FRFR Powered Monitor / PA Flat',
+              ampChannels: 'Flat Full-Range',
+              ampKnobs: ['Input Gain', 'Low EQ', 'High EQ', 'Master Volume'],
+              pedals: [
+                { name: 'M-VAVE Cube Baby / Tank-G', knobs: ['Amp/Type', 'Gain', 'Tone', 'Mod/Delay', 'Reverb', 'Vol'] }
+              ]
+            }
+          },
+          {
+            id: 'synth_kb',
+            title: 'Stage Synth + Keyboard Amp',
+            subtitle: 'Stereo Keys • Roland KC Style',
+            rig: {
+              instrumentName: '61-Key Stage Synthesizer / Workstation',
+              instrumentType: 'Keyboard / Multi-FX',
+              pickupConfig: 'Stage Keyboard / Synth Engine',
+              ampName: 'Roland KC-200 Keyboard Amp',
+              ampChannels: 'Ch 1 Stereo Line',
+              ampKnobs: ['Channel Vol', 'Low', 'Middle', 'High', 'Master Vol'],
+              pedals: [
+                { name: 'Synth Filter / Chorus Rack', knobs: ['Cutoff', 'Resonance', 'Attack', 'Release', 'Mix'] }
+              ]
+            }
+          }
+        ]
+      }
+    };
+
+    const DEMO_RESULTS_BY_INSTRUMENT = {
+      'Electric Guitar': {
+        songTitle: "Sweet Child O' Mine — Guns N' Roses",
+        instrumentCategory: "Electric Guitar",
+        genre: "80s Hard Rock",
+        section: "Lead Solo / Boost",
+        summary: "Warm, singing neck-humbucker lead tone with vocal midrange push, smooth British-style tube saturation, and subtle slapback ambience.",
+        pickupPosition: "Neck Humbucker (Rhythm)",
+        guitarVolume: 8.5,
+        guitarTone: 6.5,
+        pickupNote: "Rolling the guitar Tone knob back to ~6.5 rounds off pick brightness for Slash's signature vocal lead sustain.",
+        ampChannel: "LEAD",
+        ampKnobs: [
+          { name: "Gain", value: 6.8 },
+          { name: "Volume", value: 7.5 },
+          { name: "Bass", value: 6.0 },
+          { name: "Middle", value: 7.8 },
+          { name: "Treble", value: 5.5 },
+          { name: "Presence", value: 4.5 },
+          { name: "Reverb", value: 2.5 }
+        ],
+        pedals: [
+          {
+            name: "Tube Overdrive (TS-Style)",
+            enabled: true,
+            note: "Used as a mid-hump solo boost into the amp.",
+            knobs: [
+              { name: "Drive", value: 2.5 },
+              { name: "Tone", value: 5.5 },
+              { name: "Level", value: 7.5 }
+            ]
+          },
+          {
+            name: "Analog Delay",
+            enabled: true,
+            note: "Subtle short delay to thicken single-note phrasing.",
+            knobs: [
+              { name: "Time", value: 3.5 },
+              { name: "Feedback", value: 2.0 },
+              { name: "Mix", value: 2.5 }
+            ]
+          }
+        ],
+        tips: [
+          "Pick slightly closer to the neck pickup for rounder harmonic overtones during the intro riff.",
+          "Keep amp Presence below 5 so upper-fret bends stay thick instead of shrill."
+        ]
+      },
+      'Bass Guitar': {
+        songTitle: "Hysteria — Muse",
+        instrumentCategory: "Bass Guitar",
+        genre: "Alternative Rock",
+        section: "Full / Main Rhythm",
+        summary: "Aggressive, synth-like driven bassline blending sub-heavy clean low end with snarling mid-focused fuzz/overdrive.",
+        pickupPosition: "Both Pickups (60% Bridge / 40% Neck)",
+        guitarVolume: 10.0,
+        guitarTone: 8.0,
+        pickupNote: "Favoring the bridge pickup slightly brings out string growl and note definition on fast 16th-note runs.",
+        ampChannel: "OVERDRIVE / BRIGHT",
+        ampKnobs: [
+          { name: "Gain", value: 6.5 },
+          { name: "Drive", value: 7.0 },
+          { name: "Level", value: 7.5 },
+          { name: "Bass", value: 7.5 },
+          { name: "Low-Mid", value: 6.5 },
+          { name: "High-Mid", value: 7.5 },
+          { name: "Treble", value: 6.0 },
+          { name: "Master", value: 7.0 }
+        ],
+        pedals: [
+          {
+            name: "Bass Compressor",
+            enabled: true,
+            note: "Evens out rapid 16th-note fingerstyle transients.",
+            knobs: [
+              { name: "Sustain", value: 6.5 },
+              { name: "Attack", value: 4.0 },
+              { name: "Blend", value: 8.0 },
+              { name: "Level", value: 7.0 }
+            ]
+          },
+          {
+            name: "Bass Overdrive / Fuzz",
+            enabled: true,
+            note: "Keep Blend around 6.5 so clean sub-bass stays intact.",
+            knobs: [
+              { name: "Drive", value: 7.5 },
+              { name: "Blend", value: 6.5 },
+              { name: "Tone", value: 6.0 },
+              { name: "Level", value: 7.0 }
+            ]
+          }
+        ],
+        tips: [
+          "Pluck firmly near the bridge pickup using two-finger alternating index/middle technique for tight attack.",
+          "Never zero out your clean Blend on bass fuzz—parallel clean lows keep the groove massive."
+        ]
+      },
+      'Acoustic-Electric': {
+        songTitle: "Hotel California (Live Acoustic) — Eagles",
+        instrumentCategory: "Acoustic-Electric",
+        genre: "Acoustic Rock",
+        section: "Full / Main Rhythm",
+        summary: "Crisp, percussive bronze-string clarity with warm dreadnought body resonance and a touch of hall shimmer.",
+        pickupPosition: "Phase Normal / 70% Piezo + 30% Mic",
+        guitarVolume: 8.0,
+        guitarTone: 6.5,
+        pickupNote: "Taming onboard Treble/Brilliance slightly removes piezo 'quack' while preserving articulate pick attack.",
+        ampChannel: "INSTRUMENT CHANNEL",
+        ampKnobs: [
+          { name: "Gain", value: 5.5 },
+          { name: "Low", value: 6.5 },
+          { name: "Mid", value: 4.5 },
+          { name: "High", value: 6.5 },
+          { name: "Reverb", value: 3.5 },
+          { name: "Chorus", value: 1.5 },
+          { name: "Master", value: 7.0 }
+        ],
+        pedals: [
+          {
+            name: "Acoustic Preamp & IR Loader",
+            enabled: true,
+            note: "Adds natural wooden body resonance and feedback notch control.",
+            knobs: [
+              { name: "Blend", value: 7.0 },
+              { name: "Notch", value: 4.0 },
+              { name: "Bass", value: 5.5 },
+              { name: "Treble", value: 6.0 },
+              { name: "Volume", value: 7.0 }
+            ]
+          }
+        ],
+        tips: [
+          "Scoop Mid slightly (~4.5) to eliminate boxy piezo frequencies when strumming full chords.",
+          "If sitting close to the speaker, engage the Phase switch to prevent low-end feedback."
+        ]
+      },
+      'Keyboard / Multi-FX': {
+        songTitle: "Oceans (Where Feet May Fail) — Hillsong United",
+        instrumentCategory: "Keyboard / Multi-FX",
+        genre: "Ambient / Direct Multi-FX",
+        section: "Clean Intro / Verse",
+        summary: "Lush, crystalline chime with dotted-eighth delay trails and expansive stereo hall reverb directly from your Multi-FX unit.",
+        pickupPosition: "Patch Bank A • Vox/Fender Clean Sim",
+        guitarVolume: 9.0,
+        guitarTone: 7.5,
+        pickupNote: "Set your multi-FX amp modeler to a chimey British or American clean voice with Cab IR enabled.",
+        ampChannel: "FLAT FULL-RANGE",
+        ampKnobs: [
+          { name: "Input Gain", value: 5.0 },
+          { name: "Low EQ", value: 5.5 },
+          { name: "High EQ", value: 6.5 },
+          { name: "Master Volume", value: 7.5 }
+        ],
+        pedals: [
+          {
+            name: "M-VAVE Cube Baby / Tank-G",
+            enabled: true,
+            note: "Clean chime amp slot + dotted-eighth delay + lush hall reverb.",
+            knobs: [
+              { name: "Amp/Type", value: 3.0 },
+              { name: "Gain", value: 3.0 },
+              { name: "Tone", value: 6.5 },
+              { name: "Mod/Delay", value: 5.5 },
+              { name: "Reverb", value: 6.5 },
+              { name: "Vol", value: 8.0 }
+            ]
+          }
+        ],
+        tips: [
+          "Make sure Cabinet IR simulation is turned ON when running directly into a mixer, PA, or headphones.",
+          "Use volume swells or light picking dynamics so the delay and reverb trails bloom smoothly."
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE (PER-INSTRUMENT SAVED RIGS)
+    // =========================================================================
+    let activeInstrument = loadActiveInstrument();
+    let rigsByInstrument = loadAllRigsFromStorage();
+    let userRig = rigsByInstrument[activeInstrument];
+    let currentSection = "Full / Main Rhythm";
+    let currentToneResult = JSON.parse(JSON.stringify(DEMO_RESULTS_BY_INSTRUMENT[activeInstrument]));
+    let savedPatches = loadSavedPatchesFromStorage();
+
+    // =========================================================================
+    // 3. LOCALSTORAGE HELPERS
+    // =========================================================================
+    function loadActiveInstrument() {
+      try {
+        const saved = localStorage.getItem('tonedial_active_inst_v2');
+        if (saved && INSTRUMENT_META[saved]) return saved;
+      } catch (e) {}
+      return 'Electric Guitar';
+    }
+
+    function loadAllRigsFromStorage() {
+      const defaults = {};
+      Object.keys(INSTRUMENT_META).forEach(inst => {
+        defaults[inst] = JSON.parse(JSON.stringify(INSTRUMENT_META[inst].templates[0].rig));
+      });
+      try {
+        const raw = localStorage.getItem('tonedial_rigs_by_inst_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...defaults, ...parsed };
+        }
+      } catch (e) {
+        console.warn('Could not read rigs from storage', e);
+      }
+      return defaults;
+    }
+
+    function persistAllRigs() {
+      rigsByInstrument[activeInstrument] = userRig;
+      try {
+        localStorage.setItem('tonedial_active_inst_v2', activeInstrument);
+        localStorage.setItem('tonedial_rigs_by_inst_v2', JSON.stringify(rigsByInstrument));
+      } catch (e) {
+        console.warn('Could not save rigs to storage', e);
+      }
+      updateHeaderRigBadge();
+    }
+
+    function loadSavedPatchesFromStorage() {
+      try {
+        const raw = localStorage.getItem('tonedial_saved_patches_v1');
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        console.warn('Could not read patches', e);
+      }
+      return [];
+    }
+
+    function persistSavedPatches() {
+      try {
+        localStorage.setItem('tonedial_saved_patches_v1', JSON.stringify(savedPatches));
+      } catch (e) {
+        console.warn('Could not save patches', e);
+      }
+      renderSavedPatchesList();
+    }
+
+    // =========================================================================
+    // 4. INSTRUMENT SWITCHING & UI SYNC
+    // =========================================================================
+    function switchInstrumentMode(instName, silent = false) {
+      if (!INSTRUMENT_META[instName]) return;
+      activeInstrument = instName;
+      userRig = rigsByInstrument[activeInstrument];
+      persistAllRigs();
+
+      const meta = INSTRUMENT_META[activeInstrument];
+
+      // Update all instrument selector buttons (in both Tone Finder and My Rig)
+      document.querySelectorAll('.inst-switch-btn').forEach(btn => {
+        const isMatch = btn.dataset.inst === activeInstrument;
+        if (isMatch) {
+          btn.classList.add('active', 'bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300', 'shadow-sm');
+          btn.classList.remove('bg-slate-900/90', 'border-slate-700', 'text-slate-300');
+        } else {
+          btn.classList.remove('active', 'bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300', 'shadow-sm');
+          btn.classList.add('bg-slate-900/90', 'border-slate-700', 'text-slate-300');
+        }
+      });
+
+      // Update Tone Finder labels & quick-pick songs
+      document.getElementById('active-inst-badge').textContent = `${meta.emoji} ${activeInstrument}`;
+      document.getElementById('song-input').placeholder = meta.placeholder;
+      document.getElementById('quick-pick-label').textContent = `Quick-Pick Songs for ${activeInstrument}`;
+      document.getElementById('dial-btn-label').textContent = `Dial In ${meta.shortLabel} Tone`;
+
+      renderQuickPickSongs();
+
+      // Update My Rig form if visible or populated
+      populateRigForm();
+
+      // Update Tuner presets & string buttons for the active instrument
+      setupTunerForInstrument(activeInstrument);
+
+      // Load tailored demo faceplate for that instrument if user hasn't run a custom query for it yet
+      if (DEMO_RESULTS_BY_INSTRUMENT[activeInstrument]) {
+        renderToneResult(JSON.parse(JSON.stringify(DEMO_RESULTS_BY_INSTRUMENT[activeInstrument])));
+      }
+
+      if (!silent) {
+        showToast(`Switched to ${meta.emoji} ${activeInstrument} (${userRig.ampName})`);
+      }
+    }
+
+    function renderQuickPickSongs() {
+      const meta = INSTRUMENT_META[activeInstrument];
+      const container = document.getElementById('quick-pick-chips');
+      container.innerHTML = '';
+      (meta.quickSongs || []).forEach(song => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-300 transition active:scale-95';
+        btn.textContent = song.label;
+        btn.onclick = () => quickPickSong(song.query, song.section);
+        container.appendChild(btn);
+      });
+    }
+
+    function switchTab(tabName) {
+      const tabs = ['finder', 'tuner', 'rig', 'saved'];
+      tabs.forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const navEl = document.getElementById(`nav-${t}`);
+        const topNavEl = document.getElementById(`top-nav-${t}`);
+        if (!viewEl) return;
+        if (t === tabName) {
+          viewEl.classList.remove('hidden');
+          if (navEl) {
+            navEl.classList.add('text-emerald-400');
+            navEl.classList.remove('text-slate-400');
+          }
+          if (topNavEl) {
+            topNavEl.classList.add('bg-emerald-500/20', 'text-emerald-300', 'border-emerald-500/40');
+            topNavEl.classList.remove('text-slate-400', 'border-transparent');
+          }
+        } else {
+          viewEl.classList.add('hidden');
+          if (navEl) {
+            navEl.classList.remove('text-emerald-400');
+            navEl.classList.add('text-slate-400');
+          }
+          if (topNavEl) {
+            topNavEl.classList.remove('bg-emerald-500/20', 'text-emerald-300', 'border-emerald-500/40');
+            topNavEl.classList.add('text-slate-400', 'border-transparent');
+          }
+        }
+      });
+
+      if (tabName !== 'tuner') {
+        stopReferenceTone();
+      }
+      if (tabName === 'rig') {
+        populateRigForm();
+      } else if (tabName === 'saved') {
+        renderSavedPatchesList();
+      } else if (tabName === 'tuner') {
+        setupTunerForInstrument(activeInstrument);
+      }
+
+      const mainScroll = document.getElementById('main-scroll');
+      if (mainScroll) mainScroll.scrollTop = 0;
+    }
+
+    function updateHeaderRigBadge() {
+      const meta = INSTRUMENT_META[activeInstrument] || { emoji: '🎸' };
+      const badge = document.getElementById('header-rig-badge');
+      if (badge && userRig) {
+        badge.textContent = `${meta.emoji} ${userRig.instrumentName} • ${userRig.ampName}`;
+      }
+    }
+
+    // =========================================================================
+    // 5. SEARCH INPUT, SECTION PILLS & TOAST HELPERS
+    // =========================================================================
+    function selectSectionPill(sectionName) {
+      currentSection = sectionName;
+      document.querySelectorAll('.section-pill').forEach(btn => {
+        if (btn.dataset.section === sectionName) {
+          btn.classList.add('active', 'bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300');
+          btn.classList.remove('bg-slate-900/80', 'border-slate-700', 'text-slate-300');
+        } else {
+          btn.classList.remove('active', 'bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300');
+          btn.classList.add('bg-slate-900/80', 'border-slate-700', 'text-slate-300');
+        }
+      });
+    }
+
+    function quickPickSong(query, section) {
+      const input = document.getElementById('song-input');
+      input.value = query;
+      document.getElementById('clear-search-btn').classList.remove('hidden');
+      if (section) selectSectionPill(section);
+      generateToneSettings();
+    }
+
+    function clearSongInput() {
+      const input = document.getElementById('song-input');
+      input.value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      input.focus();
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const msgEl = document.getElementById('toast-message');
+      if (!banner || !msgEl) return;
+      msgEl.textContent = message;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 3200);
+    }
+
+    function hideToast() {
+      const banner = document.getElementById('toast-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 6. VERCEL / EXTERNAL HOST API KEY MODAL (STORED IN BROWSER LOCALSTORAGE)
+    // =========================================================================
+    function getEffectiveApiKey() {
+      const runtimeKey = "";
+      if (runtimeKey && runtimeKey.trim().length > 0) return runtimeKey.trim();
+      try {
+        const stored = localStorage.getItem('mher_gemini_api_key');
+        if (stored && stored.trim().length > 0) return stored.trim();
+      } catch (e) {}
+      return "";
+    }
+
+    function updateApiKeyStatusBadge() {
+      const key = getEffectiveApiKey();
+      const badge = document.getElementById('api-key-badge-text');
+      if (!badge) return;
+      if (key) {
+        badge.textContent = 'LIVE AI';
+        badge.classList.add('text-emerald-400');
+        badge.classList.remove('text-slate-300');
+      } else {
+        badge.textContent = 'API';
+        badge.classList.remove('text-emerald-400');
+        badge.classList.add('text-slate-300');
+      }
+    }
+
+    function openApiKeyModal() {
+      const modal = document.getElementById('api-key-modal');
+      const input = document.getElementById('user-gemini-key-input');
+      try {
+        input.value = localStorage.getItem('mher_gemini_api_key') || '';
+      } catch (e) {}
+      modal.classList.remove('hidden');
+    }
+
+    function closeApiKeyModal() {
+      document.getElementById('api-key-modal').classList.add('hidden');
+    }
+
+    function saveUserGeminiKey() {
+      const val = document.getElementById('user-gemini-key-input').value.trim();
+      try {
+        if (val) {
+          localStorage.setItem('mher_gemini_api_key', val);
+          showToast('Gemini API key saved to browser storage!');
+        } else {
+          localStorage.removeItem('mher_gemini_api_key');
+          showToast('API key cleared.');
+        }
+      } catch (e) {
+        showToast('Unable to access browser localStorage.');
+      }
+      updateApiKeyStatusBadge();
+      closeApiKeyModal();
+    }
+
+    function clearUserGeminiKey() {
+      document.getElementById('user-gemini-key-input').value = '';
+      try {
+        localStorage.removeItem('mher_gemini_api_key');
+      } catch (e) {}
+      updateApiKeyStatusBadge();
+      showToast('API key removed from browser storage.');
+      closeApiKeyModal();
+    }
+
+    // =========================================================================
+    // 7. ROTARY DIAL MATH & INTERACTIVE FACEPLATE RENDERING
+    // =========================================================================
+    function valueToDegrees(val) {
+      const clamped = Math.max(0, Math.min(10, Number(val) || 0));
+      return -135 + (clamped / 10) * 270;
+    }
+
+    function valueToClockFace(val) {
+      const clamped = Math.max(0, Math.min(10, Number(val) || 0));
+      const totalMinutes = Math.round(420 + (clamped / 10) * 600);
+      let hours = Math.floor(totalMinutes / 60) % 12;
+      if (hours === 0) hours = 12;
+      const mins = totalMinutes % 60;
+      return `${hours}:${mins < 10 ? '0' : ''}${mins}`;
+    }
+
+    function renderToneResult(data) {
+      currentToneResult = data;
+      const instCat = data.instrumentCategory || activeInstrument;
+      const meta = INSTRUMENT_META[instCat] || INSTRUMENT_META['Electric Guitar'];
+
+      document.getElementById('res-inst-tag').textContent = `${meta.emoji} ${instCat}`;
+      document.getElementById('res-genre-badge').textContent = data.genre || 'Custom Tone';
+      document.getElementById('res-section-badge').textContent = data.section || currentSection;
+      document.getElementById('res-song-title').textContent = data.songTitle || 'Custom Dialed Patch';
+      document.getElementById('res-tone-summary').textContent = data.summary || '';
+
+      // Grounded Web Search Citations
+      const sourcesWrapper = document.getElementById('res-sources-wrapper');
+      const sourcesList = document.getElementById('res-sources-list');
+      sourcesList.innerHTML = '';
+      if (Array.isArray(data.webSources) && data.webSources.length > 0) {
+        sourcesWrapper.classList.remove('hidden');
+        data.webSources.forEach(src => {
+          const a = document.createElement('a');
+          a.href = src.uri;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-950/90 hover:bg-emerald-950/70 border border-slate-700 hover:border-emerald-500/50 text-[10px] text-emerald-300 transition max-w-[220px] truncate';
+          a.innerHTML = `<span class="truncate">${escapeHtml(src.title || src.uri)}</span><span class="shrink-0 text-slate-400">↗</span>`;
+          sourcesList.appendChild(a);
+        });
+      } else {
+        sourcesWrapper.classList.add('hidden');
+      }
+
+      // Instrument & Pickup / Preamp Card
+      document.getElementById('res-inst-card-title').textContent = `1. ${instCat} Setup`;
+      document.getElementById('res-instrument-name').textContent = `${userRig.instrumentName} (${userRig.pickupConfig})`;
+      document.getElementById('res-pickup-label').textContent = meta.pickupLabel;
+      document.getElementById('res-vol-label').textContent = meta.volLabel;
+      document.getElementById('res-tone-label').textContent = meta.toneLabel;
+      document.getElementById('res-pickup-pos').textContent = data.pickupPosition || 'Bridge / Default';
+      document.getElementById('res-guitar-vol').textContent = `${Number(data.guitarVolume ?? 10).toFixed(1)} / 10`;
+      document.getElementById('res-guitar-tone').textContent = `${Number(data.guitarTone ?? 10).toFixed(1)} / 10`;
+      document.getElementById('res-pickup-note').textContent = data.pickupNote || 'Set instrument controls for balanced clarity.';
+
+      // Amp Nameplate
+      document.getElementById('res-amp-name').textContent = userRig.ampName;
+      document.getElementById('res-amp-channel').textContent = (data.ampChannel || 'CLEAN').toUpperCase();
+
+      // Rotary Knobs Grid
+      const knobsGrid = document.getElementById('amp-knobs-grid');
+      knobsGrid.innerHTML = '';
+      (data.ampKnobs || []).forEach((knob, idx) => {
+        const val = Math.max(0, Math.min(10, Number(knob.value) || 0));
+        const deg = valueToDegrees(val);
+        const clock = valueToClockFace(val);
+
+        const cell = document.createElement('div');
+        cell.className = 'rounded-xl bg-slate-950/90 border border-slate-800 p-2.5 flex flex-col items-center text-center select-none';
+        cell.innerHTML = `
+          <span class="text-[11px] font-bold text-slate-200 truncate w-full mb-1.5" title="${escapeHtml(knob.name)}">${escapeHtml(knob.name)}</span>
+          <div
+            data-knob-idx="${idx}"
+            class="knob-drag-target relative w-14 h-14 rounded-full rotary-knob-outer flex items-center justify-center cursor-ns-resize touch-none"
+            title="Drag up/down to rotate ${escapeHtml(knob.name)}"
+          >
+            <div
+              id="knob-cap-${idx}"
+              class="w-10 h-10 rounded-full rotary-knob-cap relative transition-transform duration-75"
+              style="transform: rotate(${deg}deg);"
+            >
+              <span class="block w-1 h-3.5 bg-amber-400 rounded-full mx-auto mt-1 shadow-[0_0_6px_rgba(251,191,36,0.9)]"></span>
+            </div>
+          </div>
+          <div class="mt-1.5 flex items-baseline gap-1">
+            <span id="knob-val-${idx}" class="text-xs font-mono font-extrabold text-emerald-400">${val.toFixed(1)}</span>
+            <span id="knob-clock-${idx}" class="text-[9px] font-mono text-slate-500">(${clock})</span>
+          </div>
+          <div class="mt-1.5 flex items-center gap-1 w-full">
+            <button type="button" onclick="nudgeAmpKnob(${idx}, -0.5)" class="flex-1 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xs font-bold active:scale-95">-</button>
+            <button type="button" onclick="nudgeAmpKnob(${idx}, 0.5)" class="flex-1 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xs font-bold active:scale-95">+</button>
+          </div>
+        `;
+        knobsGrid.appendChild(cell);
+      });
+
+      attachKnobDragListeners();
+
+      // Pedalboard Signal Chain
+      const pedalList = document.getElementById('pedalboard-results-list');
+      pedalList.innerHTML = '';
+      if (!data.pedals || data.pedals.length === 0) {
+        pedalList.innerHTML = `<p class="text-xs text-slate-400 italic">No pedals in current rig — plugged straight into ${escapeHtml(userRig.ampName)}.</p>`;
+      } else {
+        data.pedals.forEach((pedal, pIdx) => {
+          const isOn = pedal.enabled !== false;
+          const card = document.createElement('div');
+          card.className = `rounded-xl border p-3 transition ${isOn ? 'bg-slate-950/90 border-emerald-500/40' : 'bg-slate-950/40 border-slate-800 opacity-65'}`;
+
+          const knobsBadges = (pedal.knobs || []).map(k => `
+            <div class="rounded-lg bg-slate-900 border border-slate-800 px-2 py-1 text-center">
+              <span class="block text-[9px] uppercase text-slate-400 truncate">${escapeHtml(k.name)}</span>
+              <span class="block text-xs font-mono font-bold text-amber-400">${Number(k.value).toFixed(1)}</span>
+            </div>
+          `).join('');
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 ${isOn ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]' : 'bg-slate-600'}"></span>
+                <h4 class="text-xs font-bold text-white truncate">${escapeHtml(pedal.name)}</h4>
+              </div>
+              <button type="button" onclick="toggleResultPedal(${pIdx})" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase border transition ${isOn ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-slate-800 text-slate-400 border-slate-700'}">
+                ${isOn ? 'ON' : 'BYPASS'}
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 mb-2">${knobsBadges}</div>
+            ${pedal.note ? `<p class="text-[11px] text-slate-400">${escapeHtml(pedal.note)}</p>` : ''}
+          `;
+          pedalList.appendChild(card);
+        });
+      }
+
+      // Studio & Playing Tips
+      const tipsEl = document.getElementById('res-pro-tips');
+      tipsEl.innerHTML = '';
+      (data.tips || []).forEach(tip => {
+        const li = document.createElement('li');
+        li.textContent = tip;
+        tipsEl.appendChild(li);
+      });
+    }
+
+    function nudgeAmpKnob(idx, delta) {
+      if (!currentToneResult || !currentToneResult.ampKnobs || !currentToneResult.ampKnobs[idx]) return;
+      const knob = currentToneResult.ampKnobs[idx];
+      knob.value = Math.max(0, Math.min(10, Math.round((Number(knob.value) + delta) * 10) / 10));
+      updateSingleKnobDOM(idx, knob.value);
+    }
+
+    function updateSingleKnobDOM(idx, val) {
+      const cap = document.getElementById(`knob-cap-${idx}`);
+      const valEl = document.getElementById(`knob-val-${idx}`);
+      const clockEl = document.getElementById(`knob-clock-${idx}`);
+      if (cap) cap.style.transform = `rotate(${valueToDegrees(val)}deg)`;
+      if (valEl) valEl.textContent = val.toFixed(1);
+      if (clockEl) clockEl.textContent = `(${valueToClockFace(val)})`;
+    }
+
+    function attachKnobDragListeners() {
+      document.querySelectorAll('.knob-drag-target').forEach(el => {
+        el.onpointerdown = (e) => {
+          e.preventDefault();
+          const idx = Number(el.dataset.knobIdx);
+          if (!currentToneResult || !currentToneResult.ampKnobs[idx]) return;
+          const startY = e.clientY;
+          const startVal = Number(currentToneResult.ampKnobs[idx].value) || 0;
+          el.setPointerCapture(e.pointerId);
+
+          const onMove = (moveEvt) => {
+            const dy = startY - moveEvt.clientY;
+            const nextVal = Math.max(0, Math.min(10, Math.round((startVal + dy / 14) * 10) / 10));
+            currentToneResult.ampKnobs[idx].value = nextVal;
+            updateSingleKnobDOM(idx, nextVal);
+          };
+
+          const onUp = () => {
+            el.removeEventListener('pointermove', onMove);
+            el.removeEventListener('pointerup', onUp);
+          };
+
+          el.addEventListener('pointermove', onMove);
+          el.addEventListener('pointerup', onUp);
+        };
+      });
+    }
+
+    function toggleResultPedal(pIdx) {
+      if (!currentToneResult || !currentToneResult.pedals || !currentToneResult.pedals[pIdx]) return;
+      currentToneResult.pedals[pIdx].enabled = !(currentToneResult.pedals[pIdx].enabled !== false);
+      renderToneResult(currentToneResult);
+    }
+
+    // =========================================================================
+    // 8. LIVE AI + GOOGLE SEARCH GROUNDING & SMART OFFLINE FALLBACK ENGINE
+    // =========================================================================
+    async function generateToneSettings() {
+      const songQuery = document.getElementById('song-input').value.trim();
+      const errorBox = document.getElementById('error-box');
+      const errorText = document.getElementById('error-box-text');
+      const loadingCard = document.getElementById('loading-card');
+      const resultContainer = document.getElementById('tone-result-container');
+      const dialBtn = document.getElementById('dial-btn');
+
+      errorBox.classList.add('hidden');
+
+      if (!songQuery) {
+        errorText.textContent = 'Please enter a song title, artist, or tone description first (or tap one of the quick-pick songs above).';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      loadingCard.classList.remove('hidden');
+      resultContainer.classList.add('opacity-50', 'pointer-events-none');
+      dialBtn.disabled = true;
+
+      const apiKey = getEffectiveApiKey();
+
+      if (!apiKey) {
+        // Offline Smart Tone Heuristic Engine when no API key is configured
+        setTimeout(() => {
+          const offlineResult = buildOfflineHeuristicTone(songQuery, currentSection, activeInstrument, userRig);
+          loadingCard.classList.add('hidden');
+          resultContainer.classList.remove('opacity-50', 'pointer-events-none');
+          dialBtn.disabled = false;
+          renderToneResult(offlineResult);
+          showToast('Dialed in using built-in Smart Tone Engine!');
+        }, 450);
+        return;
+      }
+
+      try {
+        document.getElementById('loading-subtext').textContent = `Searching web rig references for "${songQuery}"...`;
+
+        const prompt = `You are a world-class guitar/bass tech and studio tone engineer.
+Search online for the real studio/live amplifier, pedalboard, and tone settings used on the song: "${songQuery}" (Section: "${currentSection}").
+Then translate and map those exact tone characteristics onto the user's specific hardware rig:
+- Instrument Category: ${activeInstrument}
+- Instrument Model: ${userRig.instrumentName} (${userRig.pickupConfig})
+- Amplifier Model: ${userRig.ampName}
+- Available Amp Channels: ${userRig.ampChannels}
+- Exact Physical Amp Knobs: ${userRig.ampKnobs.join(', ')}
+- Pedalboard Chain: ${JSON.stringify(userRig.pedals)}
+
+Return ONLY a valid JSON object (no markdown fences) with this exact structure:
+{
+  "songTitle": "Canonical Song Title — Artist",
+  "instrumentCategory": "${activeInstrument}",
+  "genre": "Genre",
+  "section": "${currentSection}",
+  "summary": "2-sentence tone breakdown referencing the artist's recording",
+  "pickupPosition": "Exact pickup switch or preamp setting",
+  "guitarVolume": 9.0,
+  "guitarTone": 7.5,
+  "pickupNote": "Short explanation of instrument knob setup",
+  "ampChannel": "Chosen channel from user's amp",
+  "ampKnobs": [
+    { "name": "Exact knob name from user's list", "value": 6.5 }
+  ],
+  "pedals": [
+    {
+      "name": "Exact pedal name from user's rig",
+      "enabled": true,
+      "note": "Role in this song",
+      "knobs": [ { "name": "Knob name", "value": 5.0 } ]
+    }
+  ],
+  "tips": ["Playing or EQ tip 1", "Playing or EQ tip 2"]
+}
+Ensure every value is a number from 0.0 to 10.0 and ONLY include the exact amp knobs and pedals listed in the user's rig.`;
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            tools: [{ google_search: {} }]
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`API returned status ${response.status}`);
+        }
+
+        const payload = await response.json();
+        const candidate = payload?.candidates?.[0];
+        const rawText = candidate?.content?.parts?.map(p => p.text || '').join('') || '';
+        const cleanedJson = rawText.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+        const parsed = JSON.parse(cleanedJson);
+
+        // Extract Google Search Grounding Citations if available
+        const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+        const webSources = [];
+        const seenUris = new Set();
+        chunks.forEach(ch => {
+          if (ch.web && ch.web.uri && !seenUris.has(ch.web.uri)) {
+            seenUris.add(ch.web.uri);
+            webSources.push({ title: ch.web.title || ch.web.uri, uri: ch.web.uri });
+          }
+        });
+        parsed.webSources = webSources.slice(0, 4);
+
+        renderToneResult(parsed);
+        showToast(webSources.length ? 'Dialed in with live web rig references!' : 'Tone mapped to your rig!');
+      } catch (err) {
+        console.warn('Falling back to smart offline tone engine:', err);
+        const fallback = buildOfflineHeuristicTone(songQuery, currentSection, activeInstrument, userRig);
+        renderToneResult(fallback);
+        errorText.textContent = 'Live web search unavailable (check API key or network) — mapped using the built-in Smart Tone Engine instead.';
+        errorBox.classList.remove('hidden');
+      } finally {
+        loadingCard.classList.add('hidden');
+        resultContainer.classList.remove('opacity-50', 'pointer-events-none');
+        dialBtn.disabled = false;
+      }
+    }
+
+    function buildOfflineHeuristicTone(songQuery, section, instCat, rig) {
+      const q = songQuery.toLowerCase();
+      const isHeavy = /metallica|slayer|nirvana|linkin|muse|tool|ac\/dc|guns|iron|megadeth|metal|rock|punk|distortion|crunch/.test(q) || section.includes('Crunch') || section.includes('Heavy');
+      const isLead = section.includes('Lead') || /solo|santana|slash|gilmour|van halen|mayer/.test(q);
+      const isClean = section.includes('Clean') || /clean|acoustic|el bimbo|worship|oceans|ballad|jazz|funk/.test(q);
+
+      const channels = (rig.ampChannels || 'Clean, Crunch, Lead').split(',').map(s => s.trim()).filter(Boolean);
+      let chosenChannel = channels[0] || 'CLEAN';
+      if (isLead && channels.length > 2) chosenChannel = channels[2];
+      else if (isHeavy && channels.length > 1) chosenChannel = channels[1];
+
+      const ampKnobs = (rig.ampKnobs || ['Gain', 'Volume', 'Bass', 'Middle', 'Treble']).map(name => {
+        const lower = name.toLowerCase();
+        let val = 5.5;
+        if (lower.includes('gain') || lower.includes('drive') || lower.includes('grit')) {
+          val = isClean ? 2.5 : isLead ? 7.2 : isHeavy ? 7.8 : 5.0;
+        } else if (lower.includes('vol') || lower.includes('master') || lower.includes('level')) {
+          val = 7.0;
+        } else if (lower.includes('bass') || lower.includes('low')) {
+          val = instCat === 'Bass Guitar' ? 7.5 : isHeavy ? 6.8 : 5.5;
+        } else if (lower.includes('mid')) {
+          val = isLead ? 7.5 : isHeavy ? 4.8 : 6.0;
+        } else if (lower.includes('treb') || lower.includes('high') || lower.includes('pres')) {
+          val = isClean ? 6.5 : isHeavy ? 6.8 : 5.8;
+        } else if (lower.includes('rev')) {
+          val = isClean ? 4.2 : isLead ? 3.2 : 1.8;
+        } else if (lower.includes('chorus') || lower.includes('mod')) {
+          val = isClean ? 2.5 : 0.0;
+        }
+        return { name, value: val };
+      });
+
+      const pedals = (rig.pedals || []).map((p, idx) => {
+        const pLower = p.name.toLowerCase();
+        const isDrivePedal = /drive|dist|fuzz|boost|tube|ts/.test(pLower);
+        const isDelayVerb = /delay|reverb|echo|chorus|mod/.test(pLower);
+        const enabled = isDrivePedal ? (isHeavy || isLead) : isDelayVerb ? (isClean || isLead) : idx === 0;
+
+        const knobs = (p.knobs || ['Level']).map(kName => {
+          const kl = kName.toLowerCase();
+          let v = 5.0;
+          if (kl.includes('drive') || kl.includes('gain')) v = isLead ? 3.5 : 6.5;
+          else if (kl.includes('level') || kl.includes('vol')) v = 7.0;
+          else if (kl.includes('mix') || kl.includes('blend')) v = instCat === 'Bass Guitar' ? 6.5 : 3.0;
+          else if (kl.includes('time') || kl.includes('rate')) v = 4.0;
+          return { name: kName, value: v };
+        });
+
+        return {
+          name: p.name,
+          enabled,
+          note: enabled ? 'Engaged to shape harmonic texture for this section.' : 'Bypassed for cleaner signal path.',
+          knobs
+        };
+      });
+
+      return {
+        songTitle: songQuery,
+        instrumentCategory: instCat,
+        genre: isHeavy ? 'Rock / High-Gain' : isClean ? 'Clean / Ambient' : 'Dynamic Studio Tone',
+        section,
+        summary: `Tailored ${instCat.toLowerCase()} preset for "${songQuery}" (${section}), balanced specifically around your ${rig.ampName} EQ curve.`,
+        pickupPosition: isLead ? 'Neck / Lead Voice' : isHeavy ? 'Bridge Pickup' : 'Neck / Middle Blend',
+        guitarVolume: isClean ? 8.5 : 10.0,
+        guitarTone: isLead ? 7.0 : 8.5,
+        pickupNote: `Dialed for ${rig.instrumentName} (${rig.pickupConfig}) to match the track's frequency pocket.`,
+        ampChannel: chosenChannel,
+        ampKnobs,
+        pedals,
+        tips: [
+          'Adjust your amp Master Volume to room level without changing Gain so saturation stays consistent.',
+          'Tip: Tap the key icon (🔑) in the header to add a free Gemini API key for live online rig searches.'
+        ]
+      };
+    }
+
+    // =========================================================================
+    // 9. MY RIG CONFIGURATION FORM & PRESETS
+    // =========================================================================
+    const CUSTOM_MODEL_VALUE = '__CUSTOM_MANUAL__';
+
+    function populateRigForm() {
+      const meta = INSTRUMENT_META[activeInstrument] || INSTRUMENT_META['Electric Guitar'];
+
+      document.getElementById('rig-templates-label').textContent = `Quick-Load Presets for ${activeInstrument}`;
+      const tplGrid = document.getElementById('rig-templates-grid');
+      tplGrid.innerHTML = '';
+      (meta.templates || []).forEach(tpl => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-left transition active:scale-95';
+        btn.innerHTML = `
+          <span class="block text-xs font-bold text-white truncate">${escapeHtml(tpl.title)}</span>
+          <span class="block text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(tpl.subtitle)}</span>
+        `;
+        btn.onclick = () => {
+          userRig = JSON.parse(JSON.stringify(tpl.rig));
+          persistAllRigs();
+          populateRigForm();
+          showToast(`Loaded preset: ${tpl.title}`);
+        };
+        tplGrid.appendChild(btn);
+      });
+
+      document.getElementById('rig-instrument-type').value = activeInstrument;
+
+      // Populate Instrument Model dropdown based on selected Category
+      const modelSelect = document.getElementById('rig-instrument-model-select');
+      const manualInput = document.getElementById('rig-instrument-name');
+      modelSelect.innerHTML = '';
+
+      const knownModels = meta.models || [];
+      knownModels.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.name;
+        opt.textContent = m.name;
+        modelSelect.appendChild(opt);
+      });
+
+      const customOpt = document.createElement('option');
+      customOpt.value = CUSTOM_MODEL_VALUE;
+      customOpt.textContent = '+ Custom / Enter Manually...';
+      modelSelect.appendChild(customOpt);
+
+      const currentName = (userRig.instrumentName || '').trim();
+      const matchesKnown = knownModels.some(m => m.name === currentName);
+      if (matchesKnown) {
+        modelSelect.value = currentName;
+        manualInput.value = currentName;
+        manualInput.classList.add('hidden');
+      } else if (currentName) {
+        modelSelect.value = CUSTOM_MODEL_VALUE;
+        manualInput.value = currentName;
+        manualInput.classList.remove('hidden');
+      } else if (knownModels.length > 0) {
+        modelSelect.value = knownModels[0].name;
+        manualInput.value = knownModels[0].name;
+        manualInput.classList.add('hidden');
+      }
+
+      const pickupSelect = document.getElementById('rig-pickup-config');
+      pickupSelect.innerHTML = '';
+      (meta.pickupOptions || []).forEach(opt => {
+        const o = document.createElement('option');
+        o.value = opt;
+        o.textContent = opt;
+        pickupSelect.appendChild(o);
+      });
+      if (userRig.pickupConfig) pickupSelect.value = userRig.pickupConfig;
+
+      document.getElementById('rig-amp-name').value = userRig.ampName || '';
+      document.getElementById('rig-amp-channels').value = userRig.ampChannels || '';
+      document.getElementById('rig-amp-knobs').value = (userRig.ampKnobs || []).join(', ');
+
+      renderRigPedalsEditor();
+    }
+
+    function onRigCategoryDropdownChange(newCat) {
+      if (INSTRUMENT_META[newCat]) {
+        switchInstrumentMode(newCat);
+      }
+    }
+
+    function onRigModelSelectChange(selectedVal) {
+      const manualInput = document.getElementById('rig-instrument-name');
+      if (selectedVal === CUSTOM_MODEL_VALUE) {
+        manualInput.value = '';
+        manualInput.classList.remove('hidden');
+        manualInput.focus();
+      } else {
+        manualInput.value = selectedVal;
+        manualInput.classList.add('hidden');
+      }
+    }
+
+    async function fetchInstrumentModelSpecs() {
+      const meta = INSTRUMENT_META[activeInstrument] || INSTRUMENT_META['Electric Guitar'];
+      const modelSelect = document.getElementById('rig-instrument-model-select');
+      const manualInput = document.getElementById('rig-instrument-name');
+      const getBtn = document.getElementById('rig-get-model-btn');
+
+      const chosenModelName = modelSelect.value === CUSTOM_MODEL_VALUE
+        ? manualInput.value.trim()
+        : modelSelect.value;
+
+      if (!chosenModelName) {
+        showToast('Please select or type an instrument model first.');
+        manualInput.classList.remove('hidden');
+        manualInput.focus();
+        return;
+      }
+
+      // 1. Check built-in model catalog first for instant hardware specs
+      const catalogMatch = (meta.models || []).find(m => m.name.toLowerCase() === chosenModelName.toLowerCase());
+      if (catalogMatch) {
+        userRig = {
+          ...userRig,
+          instrumentName: catalogMatch.name,
+          instrumentType: activeInstrument,
+          pickupConfig: catalogMatch.pickupConfig,
+          ampName: catalogMatch.ampName,
+          ampChannels: catalogMatch.ampChannels,
+          ampKnobs: [...catalogMatch.ampKnobs],
+          pedals: JSON.parse(JSON.stringify(catalogMatch.pedals || []))
+        };
+        persistAllRigs();
+        populateRigForm();
+        showToast(`Loaded ${catalogMatch.name} specs & matching rig!`);
+        return;
+      }
+
+      // 2. For custom/manual models, use Gemini AI if available or smart category defaults
+      const apiKey = getEffectiveApiKey();
+      if (!apiKey) {
+        const fallbackPickup = (meta.pickupOptions && meta.pickupOptions[0]) || 'Standard';
+        userRig = {
+          ...userRig,
+          instrumentName: chosenModelName,
+          instrumentType: activeInstrument,
+          pickupConfig: fallbackPickup
+        };
+        persistAllRigs();
+        populateRigForm();
+        showToast(`Applied "${chosenModelName}" with ${activeInstrument} defaults!`);
+        return;
+      }
+
+      try {
+        getBtn.disabled = true;
+        getBtn.innerHTML = `<span class="animate-pulse">...</span>`;
+
+        const prompt = `Given the musical instrument model "${chosenModelName}" in category "${activeInstrument}", return ONLY a valid JSON object (no markdown fences) describing its typical pickup configuration and a classic matching amplifier + pedalboard rig:
+{
+  "instrumentName": "${chosenModelName}",
+  "pickupConfig": "One of: ${(meta.pickupOptions || []).join(', ')}",
+  "ampName": "Classic matching amp model",
+  "ampChannels": "Comma-separated channel names",
+  "ampKnobs": ["Gain", "Volume", "Bass", "Middle", "Treble"],
+  "pedals": [
+    { "name": "Matching pedal", "knobs": ["Drive", "Tone", "Level"] }
+  ]
+}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        if (!res.ok) throw new Error('API request failed');
+        const data = await res.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+        const parsed = JSON.parse(raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim());
+
+        userRig = {
+          ...userRig,
+          instrumentName: parsed.instrumentName || chosenModelName,
+          instrumentType: activeInstrument,
+          pickupConfig: (meta.pickupOptions || []).includes(parsed.pickupConfig) ? parsed.pickupConfig : meta.pickupOptions[0],
+          ampName: parsed.ampName || userRig.ampName,
+          ampChannels: parsed.ampChannels || userRig.ampChannels,
+          ampKnobs: Array.isArray(parsed.ampKnobs) && parsed.ampKnobs.length ? parsed.ampKnobs : userRig.ampKnobs,
+          pedals: Array.isArray(parsed.pedals) ? parsed.pedals : userRig.pedals
+        };
+        persistAllRigs();
+        populateRigForm();
+        showToast(`Fetched specs & rig for ${userRig.instrumentName}!`);
+      } catch (err) {
+        userRig.instrumentName = chosenModelName;
+        persistAllRigs();
+        populateRigForm();
+        showToast(`Set custom model: ${chosenModelName}`);
+      } finally {
+        getBtn.disabled = false;
+        getBtn.innerHTML = `<span>Get</span>`;
+      }
+    }
+
+    function renderRigPedalsEditor() {
+      const container = document.getElementById('rig-pedals-list');
+      container.innerHTML = '';
+      if (!userRig.pedals || userRig.pedals.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 italic">No pedals added yet. Tap "+ Add Pedal" above.</p>`;
+        return;
+      }
+
+      userRig.pedals.forEach((pedal, idx) => {
+        const row = document.createElement('div');
+        row.className = 'rounded-xl bg-slate-950/90 border border-slate-700/90 p-2.5 space-y-2';
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <input
+              type="text"
+              value="${escapeHtml(pedal.name)}"
+              onchange="updateRigPedalName(${idx}, this.value)"
+              placeholder="Pedal Name (e.g., BOSS DS-1)"
+              class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs font-semibold text-white focus:border-emerald-500 outline-none"
+            />
+            <button type="button" onclick="removePedalFromRig(${idx})" class="px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-700/50 text-rose-300 text-xs">
+              Remove
+            </button>
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-0.5">Pedal Knobs (comma-separated)</label>
+            <input
+              type="text"
+              value="${escapeHtml((pedal.knobs || []).join(', '))}"
+              onchange="updateRigPedalKnobs(${idx}, this.value)"
+              placeholder="Drive, Tone, Level"
+              class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1 text-xs font-mono text-amber-300 focus:border-emerald-500 outline-none"
+            />
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function addPedalToRig() {
+      if (!userRig.pedals) userRig.pedals = [];
+      userRig.pedals.push({ name: 'New Effect Pedal', knobs: ['Drive', 'Tone', 'Level'] });
+      renderRigPedalsEditor();
+    }
+
+    function removePedalFromRig(idx) {
+      if (!userRig.pedals) return;
+      userRig.pedals.splice(idx, 1);
+      renderRigPedalsEditor();
+    }
+
+    function updateRigPedalName(idx, val) {
+      if (userRig.pedals[idx]) userRig.pedals[idx].name = val.trim() || 'Effect Pedal';
+    }
+
+    function updateRigPedalKnobs(idx, val) {
+      if (userRig.pedals[idx]) {
+        userRig.pedals[idx].knobs = val.split(',').map(s => s.trim()).filter(Boolean);
+      }
+    }
+
+    function saveRigFromForm() {
+      const modelSelect = document.getElementById('rig-instrument-model-select');
+      const manualInput = document.getElementById('rig-instrument-name');
+      const selectedModel = modelSelect && modelSelect.value !== CUSTOM_MODEL_VALUE
+        ? modelSelect.value
+        : manualInput.value.trim();
+      const instName = selectedModel || 'Custom Instrument';
+      const pickupCfg = document.getElementById('rig-pickup-config').value;
+      const ampName = document.getElementById('rig-amp-name').value.trim() || 'Custom Amplifier';
+      const ampChannels = document.getElementById('rig-amp-channels').value.trim() || 'Clean, Crunch, Lead';
+      const knobsRaw = document.getElementById('rig-amp-knobs').value;
+      const ampKnobs = knobsRaw.split(',').map(s => s.trim()).filter(Boolean);
+
+      userRig = {
+        ...userRig,
+        instrumentName: instName,
+        instrumentType: activeInstrument,
+        pickupConfig: pickupCfg,
+        ampName,
+        ampChannels,
+        ampKnobs: ampKnobs.length ? ampKnobs : ['Gain', 'Volume', 'Bass', 'Middle', 'Treble']
+      };
+
+      persistAllRigs();
+      showToast(`Saved ${activeInstrument} rig profile!`);
+      switchTab('finder');
+    }
+
+    function resetRigToDefault() {
+      const meta = INSTRUMENT_META[activeInstrument];
+      userRig = JSON.parse(JSON.stringify(meta.templates[0].rig));
+      persistAllRigs();
+      populateRigForm();
+      showToast(`Reset ${activeInstrument} rig to factory default.`);
+    }
+
+    // =========================================================================
+    // 10. SAVED PATCHES LIBRARY & CLIPBOARD EXPORT
+    // =========================================================================
+    function saveCurrentPatch() {
+      if (!currentToneResult) return;
+      const patchEntry = {
+        id: 'patch_' + Date.now(),
+        savedAt: new Date().toLocaleDateString(),
+        rigAmp: userRig.ampName,
+        rigInst: userRig.instrumentName,
+        tone: JSON.parse(JSON.stringify(currentToneResult))
+      };
+      savedPatches.unshift(patchEntry);
+      persistSavedPatches();
+      showToast(`Saved "${currentToneResult.songTitle}" to Patches!`);
+    }
+
+    function renderSavedPatchesList() {
+      const container = document.getElementById('saved-patches-list');
+      const badge = document.getElementById('saved-count-badge');
+      badge.textContent = `${savedPatches.length} ${savedPatches.length === 1 ? 'patch' : 'patches'}`;
+
+      if (savedPatches.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full rounded-2xl bg-slate-800/50 border border-slate-700/70 p-6 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-300">No Saved Patches Yet</p>
+            <p class="text-xs text-slate-400">Dial in any song on the Tone Finder tab and tap <strong>Save Patch</strong> to bookmark it here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '';
+      savedPatches.forEach((item, idx) => {
+        const t = item.tone;
+        const meta = INSTRUMENT_META[t.instrumentCategory] || { emoji: '🎸' };
+        const knobPills = (t.ampKnobs || []).slice(0, 6).map(k =>
+          `<span class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-[10px] font-mono text-slate-300">${escapeHtml(k.name)}: <strong class="text-emerald-400">${Number(k.value).toFixed(1)}</strong></span>`
+        ).join('');
+
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-slate-800/80 border border-slate-700 p-3.5 flex flex-col justify-between gap-3 shadow-md';
+        card.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${meta.emoji} ${escapeHtml(t.section || 'Patch')}</span>
+              <span class="text-[10px] text-slate-500">${escapeHtml(item.savedAt || '')}</span>
+            </div>
+            <h3 class="text-sm font-extrabold text-white leading-snug">${escapeHtml(t.songTitle)}</h3>
+            <p class="text-[11px] text-slate-400 truncate">${escapeHtml(item.rigInst)} → ${escapeHtml(item.rigAmp)}</p>
+            <div class="flex flex-wrap gap-1 pt-1">${knobPills}</div>
+          </div>
+          <div class="flex items-center gap-1.5 pt-2 border-t border-slate-700/70">
+            <button type="button" onclick="loadSavedPatch(${idx})" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
+              Load Faceplate
+            </button>
+            <button type="button" onclick="copySavedPatchText(${idx})" class="py-1.5 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition" title="Copy settings">
+              Copy
+            </button>
+            <button type="button" onclick="deleteSavedPatch(${idx})" class="py-1.5 px-2 rounded-lg bg-rose-950/60 hover:bg-rose-900 border border-rose-700/50 text-rose-300 text-xs transition" title="Delete patch">
+              &times;
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function loadSavedPatch(idx) {
+      const item = savedPatches[idx];
+      if (!item) return;
+      renderToneResult(JSON.parse(JSON.stringify(item.tone)));
+      switchTab('finder');
+      showToast(`Loaded "${item.tone.songTitle}" onto faceplate!`);
+    }
+
+    function deleteSavedPatch(idx) {
+      savedPatches.splice(idx, 1);
+      persistSavedPatches();
+      showToast('Patch deleted.');
+    }
+
+    function copySavedPatchText(idx) {
+      const item = savedPatches[idx];
+      if (!item) return;
+      const t = item.tone;
+      const knobsLine = (t.ampKnobs || []).map(k => `${k.name}: ${Number(k.value).toFixed(1)}`).join(' | ');
+      const text = [
+        `Multi-tone Harmonizer & Effects Refiner — ${t.songTitle} (${t.section})`,
+        `Rig: ${item.rigInst} -> ${item.rigAmp} [${t.ampChannel}]`,
+        `Pickup/Controls: ${t.pickupPosition} (Vol ${t.guitarVolume}, Tone ${t.guitarTone})`,
+        `Amp Knobs: ${knobsLine}`
+      ].join('\n');
+
+      const helper = document.getElementById('clipboard-helper');
+      helper.value = text;
+      helper.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied patch sheet to clipboard!');
+      } catch (e) {
+        showToast('Could not copy to clipboard.');
+      }
+    }
+
+    // =========================================================================
+    // 11. BUILT-IN CHROMATIC & INSTRUMENT TUNER (WEB AUDIO API)
+    // =========================================================================
+    const TUNER_PRESETS = {
+      'Electric Guitar': {
+        'Standard (E A D G B E)': [
+          { note: 'E2', freq: 82.41 }, { note: 'A2', freq: 110.00 }, { note: 'D3', freq: 146.83 },
+          { note: 'G3', freq: 196.00 }, { note: 'B3', freq: 246.94 }, { note: 'E4', freq: 329.63 }
+        ],
+        'Drop D (D A D G B E)': [
+          { note: 'D2', freq: 73.42 }, { note: 'A2', freq: 110.00 }, { note: 'D3', freq: 146.83 },
+          { note: 'G3', freq: 196.00 }, { note: 'B3', freq: 246.94 }, { note: 'E4', freq: 329.63 }
+        ],
+        'Half-Step Down (Eb Ab Db Gb Bb Eb)': [
+          { note: 'Eb2', freq: 77.78 }, { note: 'Ab2', freq: 103.83 }, { note: 'Db3', freq: 138.59 },
+          { note: 'Gb3', freq: 185.00 }, { note: 'Bb3', freq: 233.08 }, { note: 'Eb4', freq: 311.13 }
+        ]
+      },
+      'Bass Guitar': {
+        '4-String Standard (E A D G)': [
+          { note: 'E1', freq: 41.20 }, { note: 'A1', freq: 55.00 },
+          { note: 'D2', freq: 73.42 }, { note: 'G2', freq: 98.00 }
+        ],
+        '5-String Standard (B E A D G)': [
+          { note: 'B0', freq: 30.87 }, { note: 'E1', freq: 41.20 }, { note: 'A1', freq: 55.00 },
+          { note: 'D2', freq: 73.42 }, { note: 'G2', freq: 98.00 }
+        ],
+        'Drop D Bass (D A D G)': [
+          { note: 'D1', freq: 36.71 }, { note: 'A1', freq: 55.00 },
+          { note: 'D2', freq: 73.42 }, { note: 'G2', freq: 98.00 }
+        ]
+      },
+      'Acoustic-Electric': {
+        'Standard (E A D G B E)': [
+          { note: 'E2', freq: 82.41 }, { note: 'A2', freq: 110.00 }, { note: 'D3', freq: 146.83 },
+          { note: 'G3', freq: 196.00 }, { note: 'B3', freq: 246.94 }, { note: 'E4', freq: 329.63 }
+        ],
+        'DADGAD Celtic': [
+          { note: 'D2', freq: 73.42 }, { note: 'A2', freq: 110.00 }, { note: 'D3', freq: 146.83 },
+          { note: 'G3', freq: 196.00 }, { note: 'A3', freq: 220.00 }, { note: 'D4', freq: 293.66 }
+        ]
+      },
+      'Keyboard / Multi-FX': {
+        'Concert Reference (C3 - A4)': [
+          { note: 'C3', freq: 130.81 }, { note: 'E3', freq: 164.81 }, { note: 'G3', freq: 196.00 },
+          { note: 'C4', freq: 261.63 }, { note: 'E4', freq: 329.63 }, { note: 'A4', freq: 440.00 }
+        ]
+      }
+    };
+
+    const NOTE_STRINGS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    let tunerAudioCtx = null;
+    let tunerAnalyser = null;
+    let tunerMediaStream = null;
+    let tunerAnimFrame = null;
+    let isTunerRunning = false;
+    let smoothedFreq = null;
+    let refOscillator = null;
+    let refGainNode = null;
+
+    function setupTunerForInstrument(instName) {
+      const presets = TUNER_PRESETS[instName] || TUNER_PRESETS['Electric Guitar'];
+      const presetNames = Object.keys(presets);
+      const selectEl = document.getElementById('tuner-preset-select');
+      if (!selectEl) return;
+
+      document.getElementById('tuner-subtitle').textContent = `Tailored for ${instName} • A4 = 440Hz`;
+      selectEl.innerHTML = '';
+      presetNames.forEach(pName => {
+        const opt = document.createElement('option');
+        opt.value = pName;
+        opt.textContent = pName;
+        selectEl.appendChild(opt);
+      });
+      onTunerPresetChange(presetNames[0]);
+    }
+
+    function onTunerPresetChange(presetName) {
+      const presets = TUNER_PRESETS[activeInstrument] || TUNER_PRESETS['Electric Guitar'];
+      const strings = presets[presetName] || Object.values(presets)[0];
+      const container = document.getElementById('tuner-string-buttons');
+      if (!container) return;
+
+      container.innerHTML = '';
+      strings.forEach(s => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'py-2.5 px-2 rounded-xl bg-slate-950 hover:bg-emerald-950/60 border border-slate-700 hover:border-emerald-500/50 text-center transition active:scale-95';
+        btn.innerHTML = `
+          <span class="block text-sm font-extrabold text-white">${s.note}</span>
+          <span class="block text-[10px] font-mono text-emerald-400">${s.freq.toFixed(1)} Hz</span>
+        `;
+        btn.onclick = () => playReferenceTone(s.freq, s.note);
+        container.appendChild(btn);
+      });
+    }
+
+    function playReferenceTone(freq, noteLabel) {
+      stopReferenceTone();
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!tunerAudioCtx) tunerAudioCtx = new AudioCtx();
+        if (tunerAudioCtx.state === 'suspended') tunerAudioCtx.resume();
+
+        refOscillator = tunerAudioCtx.createOscillator();
+        refGainNode = tunerAudioCtx.createGain();
+        refOscillator.type = 'triangle';
+        refOscillator.frequency.setValueAtTime(freq, tunerAudioCtx.currentTime);
+
+        refGainNode.gain.setValueAtTime(0.001, tunerAudioCtx.currentTime);
+        refGainNode.gain.exponentialRampToValueAtTime(0.22, tunerAudioCtx.currentTime + 0.05);
+
+        refOscillator.connect(refGainNode);
+        refGainNode.connect(tunerAudioCtx.destination);
+        refOscillator.start();
+
+        showToast(`Playing reference pitch: ${noteLabel} (${freq.toFixed(1)} Hz)`);
+      } catch (e) {
+        showToast('Unable to start audio oscillator.');
+      }
+    }
+
+    function stopReferenceTone() {
+      if (refOscillator) {
+        try {
+          refOscillator.stop();
+          refOscillator.disconnect();
+        } catch (e) {}
+        refOscillator = null;
+      }
+    }
+
+    async function toggleTunerMic() {
+      if (isTunerRunning) {
+        stopTunerMic();
+      } else {
+        await startTunerMic();
+      }
+    }
+
+    async function startTunerMic() {
+      const errEl = document.getElementById('tuner-error-msg');
+      errEl.classList.add('hidden');
+      stopReferenceTone();
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!tunerAudioCtx) tunerAudioCtx = new AudioCtx();
+        if (tunerAudioCtx.state === 'suspended') await tunerAudioCtx.resume();
+
+        tunerMediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+
+        const source = tunerAudioCtx.createMediaStreamSource(tunerMediaStream);
+        tunerAnalyser = tunerAudioCtx.createAnalyser();
+        tunerAnalyser.fftSize = 4096;
+        source.connect(tunerAnalyser);
+
+        isTunerRunning = true;
+        smoothedFreq = null;
+        document.getElementById('tuner-mic-btn-label').textContent = 'Stop Microphone Tuner';
+        document.getElementById('tuner-mode-badge').textContent = 'MIC LIVE';
+        updateTunerLoop();
+      } catch (e) {
+        errEl.textContent = 'Microphone access denied or unavailable. Ensure browser permissions allow microphone input (requires HTTPS).';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function stopTunerMic() {
+      isTunerRunning = false;
+      if (tunerAnimFrame) cancelAnimationFrame(tunerAnimFrame);
+      if (tunerMediaStream) {
+        tunerMediaStream.getTracks().forEach(track => track.stop());
+        tunerMediaStream = null;
+      }
+      document.getElementById('tuner-mic-btn-label').textContent = 'Start Microphone Tuner';
+      document.getElementById('tuner-mode-badge').textContent = 'MIC STANDBY';
+    }
+
+    function updateTunerLoop() {
+      if (!isTunerRunning || !tunerAnalyser) return;
+      const buffer = new Float32Array(tunerAnalyser.fftSize);
+      tunerAnalyser.getFloatTimeDomainData(buffer);
+
+      const detectedFreq = autoCorrelatePitch(buffer, tunerAudioCtx.sampleRate);
+      if (detectedFreq > 27 && detectedFreq < 1400) {
+        smoothedFreq = smoothedFreq ? smoothedFreq * 0.72 + detectedFreq * 0.28 : detectedFreq;
+        renderLiveTunerReading(smoothedFreq);
+      }
+
+      tunerAnimFrame = requestAnimationFrame(updateTunerLoop);
+    }
+
+    function autoCorrelatePitch(buf, sampleRate) {
+      let rms = 0;
+      for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+      rms = Math.sqrt(rms / buf.length);
+      if (rms < 0.01) return -1;
+
+      let r1 = 0, r2 = buf.length - 1;
+      const thresh = 0.2;
+      for (let i = 0; i < buf.length / 2; i++) {
+        if (Math.abs(buf[i]) < thresh) { r1 = i; break; }
+      }
+      for (let i = 1; i < buf.length / 2; i++) {
+        if (Math.abs(buf[buf.length - i]) < thresh) { r2 = buf.length - i; break; }
+      }
+
+      const trimmed = buf.slice(r1, r2);
+      const size = trimmed.length;
+      if (size < 64) return -1;
+
+      const c = new Float32Array(size);
+      for (let i = 0; i < size; i++) {
+        for (let j = 0; j < size - i; j++) {
+          c[i] += trimmed[j] * trimmed[j + i];
+        }
+      }
+
+      let d = 0;
+      while (d < size - 1 && c[d] > c[d + 1]) d++;
+      let maxVal = -1, maxPos = -1;
+      for (let i = d; i < size; i++) {
+        if (c[i] > maxVal) {
+          maxVal = c[i];
+          maxPos = i;
+        }
+      }
+
+      if (maxPos <= 0) return -1;
+      return sampleRate / maxPos;
+    }
+
+    function renderLiveTunerReading(freq) {
+      const noteNum = 12 * (Math.log(freq / 440) / Math.log(2)) + 69;
+      const roundedNote = Math.round(noteNum);
+      const noteName = NOTE_STRINGS[((roundedNote % 12) + 12) % 12];
+      const octave = Math.floor(roundedNote / 12) - 1;
+      const targetFreq = 440 * Math.pow(2, (roundedNote - 69) / 12);
+      const cents = Math.floor(1200 * Math.log(freq / targetFreq) / Math.log(2));
+      const clampedCents = Math.max(-50, Math.min(50, cents));
+
+      const noteEl = document.getElementById('tuner-note-name');
+      const octEl = document.getElementById('tuner-note-octave');
+      const needleEl = document.getElementById('tuner-needle');
+      const flatInd = document.getElementById('tuner-flat-ind');
+      const sharpInd = document.getElementById('tuner-sharp-ind');
+      const inTuneInd = document.getElementById('tuner-intune-ind');
+
+      noteEl.textContent = noteName;
+      octEl.textContent = octave;
+      document.getElementById('tuner-freq-readout').textContent = `${freq.toFixed(1)} Hz`;
+      document.getElementById('tuner-cents-readout').textContent = `${cents >= 0 ? '+' : ''}${cents} cents`;
+
+      const pct = 50 + clampedCents;
+      needleEl.style.left = `${pct}%`;
+
+      const isInTune = Math.abs(cents) <= 5;
+      if (isInTune) {
+        noteEl.className = 'text-6xl lg:text-7xl font-black tracking-tighter text-emerald-400 transition-colors';
+        needleEl.className = 'absolute top-0 bottom-0 w-1.5 -ml-[3px] rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,1)] transition-all duration-75';
+        inTuneInd.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 transition-all';
+        flatInd.className = 'text-slate-600 transition-colors';
+        sharpInd.className = 'text-slate-600 transition-colors';
+      } else {
+        noteEl.className = 'text-6xl lg:text-7xl font-black tracking-tighter text-amber-300 transition-colors';
+        needleEl.className = 'absolute top-0 bottom-0 w-1.5 -ml-[3px] rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.9)] transition-all duration-75';
+        inTuneInd.className = 'px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-800 text-slate-500 transition-all';
+        flatInd.className = cents < -5 ? 'text-amber-400 transition-colors' : 'text-slate-600 transition-colors';
+        sharpInd.className = cents > 5 ? 'text-amber-400 transition-colors' : 'text-slate-600 transition-colors';
+      }
+    }
+
+    // =========================================================================
+    // 12. UTILITY & INITIALIZATION
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Wire section pills
+      document.querySelectorAll('.section-pill').forEach(btn => {
+        btn.addEventListener('click', () => selectSectionPill(btn.dataset.section));
+      });
+
+      // Wire search input clear button + Enter key submit
+      const songInput = document.getElementById('song-input');
+      const clearBtn = document.getElementById('clear-search-btn');
+      songInput.addEventListener('input', () => {
+        clearBtn.classList.toggle('hidden', songInput.value.trim().length === 0);
+      });
+      songInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          generateToneSettings();
+        }
+      });
+
+      // Initialize UI state
+      updateApiKeyStatusBadge();
+      switchInstrumentMode(activeInstrument, true);
+      renderSavedPatchesList();
+    });
+  </script>
+</body>
+</html>
